@@ -1,6 +1,6 @@
 # ShinEi’s Capsule
 
-Trang web bộ sưu tập nắp chai, dựng theo bản Figma handoff. Dữ liệu đọc trực tiếp từ Google Sheet **"ShinEi’s Capsule Database"**, nên bạn sửa sheet là web tự cập nhật (tải lại trang là thấy).
+Trang web bộ sưu tập nắp chai, dựng theo bản Figma handoff. Dữ liệu lấy từ Google Sheet **"ShinEi’s Capsule Database"**; sheet được giữ riêng tư và dữ liệu được đồng bộ vào `data/snapshot.js` (xem mục *Cập nhật dữ liệu*).
 
 ## Cấu trúc
 
@@ -10,13 +10,19 @@ Trang web bộ sưu tập nắp chai, dựng theo bản Figma handoff. Dữ li�
 | `styles.css` | Toàn bộ giao diện, token màu/font lấy từ Figma; 3 breakpoint ≥1280 / 768–1279 / <768 |
 | `app.js` | Đọc sheet, tìm kiếm, bộ lọc, phân trang, popup chi tiết |
 | `config.js` | **File duy nhất bạn cần sửa**: ID sheet, tên cột, ngày bắt đầu sưu tầm, link liên hệ |
-| `data/snapshot.js` | Bản sao dữ liệu (918 nắp), chỉ dùng khi không tải được sheet |
+| `data/snapshot.js` | Dữ liệu nắp đồng bộ từ sheet (đừng sửa tay) |
+| `scripts/build_data.py` | Tạo lại `data/snapshot.js` từ dữ liệu sheet |
 | `assets/` | Logo, ảnh nền, ảnh placeholder, ảnh "not found" (xuất từ Figma) |
 
-## Bước 1 — Chia sẻ Google Sheet
+## Cập nhật dữ liệu
 
-Mở sheet → **Chia sẻ** → *Quyền truy cập chung*: **Bất kỳ ai có đường liên kết** → **Người xem**.
-Trang chỉ đọc tab `Cap listing` và `Country`, không đọc được gì khác ngoài những gì đã chia sẻ.
+Sheet **không cần chia sẻ**. Sau khi sửa sheet, nhờ Claude (đã kết nối Google Sheets connector) "cập nhật data", hoặc để tác vụ định kỳ tự làm. Quy trình:
+
+1. Đọc `'Cap listing'!A1:Z` và `'Country'!A1:Z` qua connector, lưu thành 2 file JSON.
+2. Chạy `python3 scripts/build_data.py cap.json country.json`: ghi lại `data/snapshot.js` và đổi số phiên bản của nó trong `index.html`.
+3. Commit và push; GitHub Pages cập nhật sau khoảng 1 phút.
+
+Muốn đọc sheet trực tiếp thay vào đó: điền `sheetId` trong `config.js` và chia sẻ sheet ở chế độ "Bất kỳ ai có đường liên kết → Người xem".
 
 ## Bước 2 — Xem thử trên máy
 

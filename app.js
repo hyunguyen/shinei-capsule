@@ -141,6 +141,13 @@
   }
 
   async function loadData() {
+    if (!CFG.sheetId) {  // private sheet: data is synced into data/snapshot.js
+      const snap = window.SNAPSHOT;
+      if (!snap) throw new Error("data/snapshot.js is missing");
+      state.caps = rowsToCaps([snap.header, ...snap.rows]);
+      state.countryCodes = { ...snap.countryCodes };
+      return;
+    }
     try {
       const [capRows, countryRows] = await Promise.all([
         fetchCSV(CFG.capSheet),

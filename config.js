@@ -2,9 +2,12 @@
 //  CẤU HÌNH — bạn chỉ cần sửa file này
 // =====================================================================
 window.CONFIG = {
-  // Google Sheet chứa dữ liệu. Sheet cần chia sẻ
-  // "Bất kỳ ai có đường liên kết → Người xem" thì trang mới đọc được.
-  sheetId: "1lmYvjIYvknm0cWumxlbb7-W3Bm_TQeuuZQhAnsRN_ys",
+  // Nguồn dữ liệu.
+  // - Để trống sheetId (mặc định): sheet giữ riêng tư, trang dùng data/snapshot.js,
+  //   file này được đồng bộ từ sheet bằng scripts/build_data.py (xem README).
+  // - Điền ID sheet: trang đọc sheet trực tiếp, nhưng sheet phải chia sẻ
+  //   "Bất kỳ ai có đường liên kết → Người xem".
+  sheetId: "",
   capSheet: "Cap listing",   // tab chứa danh sách nắp
   countrySheet: "Country",   // tab chứa Country + ISO Code (để hiện cờ)
 
