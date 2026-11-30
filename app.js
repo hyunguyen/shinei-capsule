@@ -109,7 +109,7 @@
         _search: fold([c.id, c.product, c.brand, c.country, c.visual, c.text, c.note].join(" ")),
       }));
     return CFG.order === "id"
-      ? caps.sort((a, b) => (parseFloat(a.id) || 0) - (parseFloat(b.id) || 0))
+      ? caps.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
       : shuffle(caps);
   }
 

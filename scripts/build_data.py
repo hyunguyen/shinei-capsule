@@ -29,7 +29,10 @@ def main(cap_path, country_path):
     header = rows[header_idx]
     first = next(i for i, c in enumerate(header) if c.strip())  # drop blank leading columns
     header = header[first:]
-    caps = [r[first:] for r in rows[header_idx + 1:] if any(c.strip() for c in r[first:])]
+    # keep real caps only: rows with an ID, product or brand (skips pre-numbered blank rows)
+    keep = [header.index(h) for h in ("ID", "Product", "Brand") if h in header]
+    caps = [r[first:] for r in rows[header_idx + 1:]
+            if any(i < len(r[first:]) and r[first:][i].strip() for i in keep)]
 
     codes = {}
     for r in load_values(country_path):
