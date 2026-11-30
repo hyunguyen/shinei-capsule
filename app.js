@@ -431,20 +431,35 @@
 
   function toggleDraft(key, value) {
     sheet.draft[key] = sheet.draft[key] === value ? "" : value;  // single selection; tap again to unselect
-    renderSection(key);
+    for (const f of FILTERS) renderSection(f.key);  // every section's counts depend on the other selections
     renderApplyButton();
   }
 
+  // How many caps each option of `key` would give, with the search and the
+  // other sections' selections applied — the number "View N results" would show.
+  function optionCounts(key) {
+    const counts = new Map();
+    for (const c of results(state.q, { ...sheet.draft, [key]: "" })) counts.set(c[key], (counts.get(c[key]) || 0) + 1);
+    return counts;
+  }
+
   function sectionContent(f) {
-    const all = optionsFor(f.key);
+    const counts = optionCounts(f.key);
+    const count = (v) => counts.get(v) || 0;
+    // most caps first *given the other selections*, so after picking a country its
+    // brands come first; overall size then alphabet break ties (optionsFor's order)
+    const all = optionsFor(f.key).map((v, i) => [v, i]).sort((a, b) => count(b[0]) - count(a[0]) || a[1] - b[1]).map(([v]) => v);
     const selected = sheet.draft[f.key];
     const open = !!sheet.expanded[f.key];
+    const label = (v) => el("span", {}, v, el("span", { class: "opt-count", text: ` (${count(v).toLocaleString("de-DE")})` }));
+    // an option that would leave nothing is shown muted and can't be picked (unless it is the current pick)
+    const dead = (v) => count(v) === 0 && v !== selected;
 
     if (f.kind === "chips") {
       const items = all.length > CHIP_LIMIT && !open ? all.slice(0, CHIP_LIMIT) : all;
       const chips = el("div", { class: "chips" }, items.map((v) =>
-        el("button", { class: "chip", type: "button", "aria-pressed": String(v === selected), onclick: () => toggleDraft(f.key, v) },
-          v === selected ? icon("i-check") : null, el("span", { text: v }))));
+        el("button", { class: "chip", type: "button", "aria-pressed": String(v === selected), disabled: dead(v), onclick: () => toggleDraft(f.key, v) },
+          v === selected ? icon("i-check") : null, label(v))));
       return [chips, all.length > CHIP_LIMIT ? moreLink(f.key, open) : null];
     }
 
@@ -462,9 +477,9 @@
 
     const opts = el("div", { class: "opts", role: "radiogroup", "aria-label": f.title },
       items.length ? items.map((v) =>
-        el("button", { class: "opt", type: "button", role: "radio", "aria-checked": String(v === selected), onclick: () => toggleDraft(f.key, v) },
+        el("button", { class: "opt", type: "button", role: "radio", "aria-checked": String(v === selected), disabled: dead(v), onclick: () => toggleDraft(f.key, v) },
           f.flags ? el("span", { class: "opt__flag", style: flagStyle(v), "aria-hidden": "true" }) : null,
-          el("span", { class: "opt__label", text: v }),
+          el("span", { class: "opt__label" }, label(v)),
           el("span", { class: "radio", "aria-hidden": "true" })))
         : el("div", { class: "opt__empty", text: "No option found" }));
     return [opts, showMore ? moreLink(f.key, open) : null];
