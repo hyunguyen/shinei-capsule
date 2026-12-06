@@ -15,6 +15,7 @@
   --state-2: 0.24;
 
   --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-code: "Google Sans Code", "Inter", ui-monospace, monospace;  /* cap detail; Inter fills any missing glyphs */
   --font-body: "Inter", system-ui, sans-serif;
 
   --wrap-max: 1440px;
@@ -595,14 +596,14 @@ a { color: inherit; }
   border-radius: 8px;
   background: var(--surface);
 }
-.dtable { border: 1px solid var(--on-surface); }
-.dtable__head { display: flex; border-bottom: 1px solid var(--on-surface); }
-.dtable__title { flex: 1; margin: 0; padding: 12px 16px; font: 700 24px/32px var(--font-display); align-self: center; }
-.dtable__logo { padding: 12px 16px; border-left: 1px solid var(--on-surface); }
-.dtable__logo img { width: 52px; height: 52px; filter: grayscale(1); }
+.dtable { border: 1px solid var(--on-surface); font-family: var(--font-code); }
+.dtable__head { display: flex; border-bottom: 1px solid var(--on-surface); background: #f6f6f6; }
+.dtable__title { flex: 1; margin: 0; padding: 12px; font: 600 16px/24px var(--font-code); text-transform: uppercase; }
+.dtable__logo { display: flex; padding: 4px; border-left: 1px solid var(--on-surface); }
+.dtable__logo img { width: 40px; height: 40px; filter: grayscale(1); }
 .dtable__body { display: flex; }
-.dtable__img { flex: none; width: 300px; padding: 16px; }
-.dtable__img img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.dtable__img { flex: none; display: flex; justify-content: center; align-items: center; width: 300px; padding: 16px; }
+.dtable__img img { width: 100%; max-width: 256px; aspect-ratio: 1; object-fit: cover; }
 .dtable__rows { flex: 1; min-width: 0; border-left: 1px solid var(--on-surface); }
 .drow { display: flex; gap: 24px; padding: 12px 16px; }
 .drow + .drow { border-top: 1px solid var(--on-surface); }
@@ -695,6 +696,8 @@ a { color: inherit; }
   .detail { padding: 12px; }
   .dtable__body { flex-direction: column; }
   .dtable__img { width: 100%; padding: 16px 40px; border-bottom: 1px solid var(--on-surface); }
+  .dtable__logo { padding: 8px 4px; }
+  .dtable__logo img { width: 32px; height: 32px; }
   .dtable__rows { border-left: 0; }
 }
 

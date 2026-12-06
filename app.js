@@ -376,7 +376,7 @@
 
   function openDetail(cap, cell) {
     const rows = [["ID", cap.id], ["PRODUCT", cap.product], ["BRAND", cap.brand], ["COUNTRY", cap.country],
-      ["TEXT", cap.text], ["VISUAL", cap.visual], ["NOTE", cap.note]];
+      ["TEXT", cap.text], ["NOTE", cap.note]];  // visual tags are searchable but not shown
     $("#detail-card").replaceChildren(el("div", { class: "dtable" },
       el("div", { class: "dtable__head" },
         el("h2", { class: "dtable__title", id: "detail-title", text: "Cap detail" }),
