@@ -587,6 +587,12 @@
   // iOS Safari only applies :active while touching if a touch listener exists.
   document.addEventListener("touchstart", () => {}, { passive: true });
 
+  // iOS Safari zooms the page into any focused input under 16px (ours are 14px).
+  // maximum-scale=1 stops that there while pinch-zoom keeps working; it is iOS-only
+  // because on Android the same setting would block pinch-zoom.
+  const isIOS = /iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIOS) $('meta[name="viewport"]').content = "width=device-width, initial-scale=1, maximum-scale=1";
+
   readURL();
   qInput.value = state.q;
   qClear.hidden = !state.q;
