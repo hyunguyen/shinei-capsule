@@ -426,7 +426,7 @@
     return el("button", {
       class: "more-link" + (open ? " is-open" : ""), type: "button", "aria-expanded": String(open),
       onclick: () => { sheet.expanded[key] = !open; renderSection(key); },
-    }, el("span", { text: open ? "View less" : "View more" }), icon("i-chevron"));
+    }, el("span", { text: open ? "View less" : "View more" }), icon("i-chevron", 20));
   }
 
   function toggleDraft(key, value) {
@@ -459,7 +459,7 @@
       const items = all.length > CHIP_LIMIT && !open ? all.slice(0, CHIP_LIMIT) : all;
       const chips = el("div", { class: "chips" }, items.map((v) =>
         el("button", { class: "chip", type: "button", "aria-pressed": String(v === selected), disabled: dead(v), onclick: () => toggleDraft(f.key, v) },
-          v === selected ? icon("i-check") : null, label(v))));
+          v === selected ? icon("i-check", 20) : null, label(v))));
       return [chips, all.length > CHIP_LIMIT ? moreLink(f.key, open) : null];
     }
 
@@ -487,7 +487,7 @@
 
   function searchField(f) {
     const input = el("input", { type: "search", placeholder: f.placeholder, autocomplete: "off", "aria-label": f.placeholder, value: sheet.query[f.key] || "" });
-    const clear = el("button", { class: "field__clear", type: "button", "aria-label": "Clear", hidden: !sheet.query[f.key] }, icon("i-x"));
+    const clear = el("button", { class: "field__clear", type: "button", "aria-label": "Clear", hidden: !sheet.query[f.key] }, icon("i-x", 20));
     let timer;
     const apply = () => { sheet.query[f.key] = input.value.trim(); renderSection(f.key); clear.hidden = !input.value; };
     input.addEventListener("input", () => { clear.hidden = !input.value; clearTimeout(timer); timer = setTimeout(apply, SEARCH_DELAY); });
@@ -499,7 +499,7 @@
     }, 200));
     clear.addEventListener("mousedown", (e) => e.preventDefault());
     clear.addEventListener("click", () => { input.value = ""; apply(); input.focus(); });
-    return el("label", { class: "field" }, (() => { const s = icon("i-search"); s.classList.add("field__icon"); return s; })(), input, clear);
+    return el("label", { class: "field" }, (() => { const s = icon("i-search", 20); s.classList.add("field__icon"); return s; })(), input, clear);
   }
 
   function renderSection(key) {
