@@ -34,6 +34,7 @@ window.CONFIG = {
 
   // Liên kết trên thanh điều hướng và footer
   nav: {
+    analytics: "#",         // chưa có trang Analytics
     myStory: "#",           // chưa có trang My story
     contact: "#contact",    // cuộn xuống footer
   },

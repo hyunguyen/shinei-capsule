@@ -271,7 +271,7 @@
       el("button", {
         class: "input-chip", type: "button", "aria-label": `Remove ${f.label} filter`,
         onclick: () => { state.filters[f.key] = ""; update(); },
-      }, el("span", { text: `${f.label}: ${state.filters[f.key]}` }), icon("i-x")));
+      }, el("span", { text: `${f.label}: ${state.filters[f.key]}` }), icon("i-x", 20)));
     box.replaceChildren(...chips);
     box.hidden = !chips.length;
     $("#filter-open").classList.toggle("is-active", chips.length > 0);
@@ -571,6 +571,7 @@
   $("#menu-open").addEventListener("click", () => openModal("menu"));
   $("#menu").addEventListener("click", (e) => { if (e.target.closest("a")) closeModal("menu"); });
 
+  for (const id of ["nav-analytics", "menu-analytics"]) $("#" + id).href = CFG.nav.analytics;
   for (const id of ["nav-story", "menu-story"]) $("#" + id).href = CFG.nav.myStory;
   for (const id of ["nav-contact", "menu-contact"]) $("#" + id).href = CFG.nav.contact;
   const email = $("#c-email");
