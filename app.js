@@ -232,7 +232,7 @@
 
   function capCard(cap) {
     const label = [cap.brand, cap.product, cap.country].filter(Boolean).join(", ");
-    return el("button", { class: "cap", type: "button", "aria-label": `Cap ${cap.id}: ${label}`, onclick: (e) => openDetail(cap, e.currentTarget) },
+    return el("button", { class: "cap", type: "button", "data-id": cap.id, "aria-label": `Cap ${cap.id}: ${label}`, onclick: (e) => openDetail(cap, e.currentTarget) },
       el("div", { class: "cap__img" }, capImg(cap, "")),
       tagInfo(cap));
   }
@@ -374,7 +374,7 @@
     return true;
   }
 
-  function openDetail(cap, cell) {
+  function renderDetail(cap) {
     const rows = [["ID", cap.id], ["PRODUCT", cap.product], ["BRAND", cap.brand], ["COUNTRY", cap.country],
       ["TEXT", cap.text], ["NOTE", cap.note]];  // visual tags are searchable but not shown
     $("#detail-card").replaceChildren(el("div", { class: "dtable" },
@@ -387,6 +387,17 @@
           el("div", { class: "drow" },
             el("div", { class: "drow__k", text: k }),
             el("div", { class: "drow__v", text: v || "—" })))))));
+  }
+
+  // The caps the detail card steps through (the current results, in grid order)
+  // and which one is showing.
+  const nav = { list: [], index: -1 };
+  const cellFor = (cap) => grid.querySelector(`.cap[data-id="${CSS.escape(cap.id)}"]`);
+
+  function openDetail(cap, cell) {
+    nav.list = results();
+    nav.index = nav.list.indexOf(cap);
+    renderDetail(cap);
     const detail = $("#detail");
     const card = $("#detail .detail");
     // lay the card out (still invisible) so it can be measured before animating:
@@ -400,12 +411,106 @@
     const fromCell = !!cell && !reducedMotion.matches && setCardOrigin(card, cell);
     detail.classList.toggle("from-cell", fromCell);
     detail._beforeClose = () => {
-      const back = detail.classList.contains("from-cell") && !reducedMotion.matches && cell.isConnected && setCardOrigin(card, cell);
+      // shrink back into the cell of the cap now showing (it may have been swiped to)
+      const current = nav.list[nav.index];
+      const target = current && cellFor(current);
+      const back = !reducedMotion.matches && !!target && setCardOrigin(card, target);
       detail.classList.toggle("from-cell", back);
       return back ? FROM_CELL_EXIT_MS : CLOSE_MS;
     };
     openModal("detail");
   }
+
+  // ------------------------------------------------------------------
+  // Cap detail: swipe (or ←/→) to the previous / next cap
+  // ------------------------------------------------------------------
+  const SWIPE_DISTANCE = 70;   // px, or a quick flick:
+  const SWIPE_VELOCITY = 0.4;  // px/ms
+  let swapping = false;
+
+  // Make sure a cap's cell exists in the grid (open more pages behind the
+  // overlay if needed) so the card can shrink back into it on close.
+  function revealInGrid(index) {
+    if (index < state.shown) return;
+    state.shown = Math.ceil((index + 1) / CFG.pageSize) * CFG.pageSize;
+    renderList();
+  }
+
+  async function showSibling(dir, fromOffset = 0) {
+    const card = $("#detail .detail");
+    const next = nav.index + dir;
+    if (swapping) return;
+    if (next < 0 || next >= nav.list.length) {  // nothing that way: nudge and settle back
+      const frames = fromOffset
+        ? [{ translate: `${fromOffset}px 0` }, { translate: "0 0" }]                                  // released mid-drag: settle back
+        : [{ translate: "0 0" }, { translate: `${-dir * 24}px 0`, offset: 0.4 }, { translate: "0 0" }]; // arrow key: small nudge
+      await card.animate(frames, { duration: reducedMotion.matches ? 0 : 260, easing: "ease-out" }).finished.catch(() => {});
+      card.style.translate = "";
+      return;
+    }
+    swapping = true;
+    const width = card.offsetWidth;
+    if (!reducedMotion.matches) {
+      await card.animate([{ translate: `${fromOffset}px 0`, opacity: 1 }, { translate: `${-dir * width * 0.6}px 0`, opacity: 0 }],
+        { duration: 160, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
+    }
+    nav.index = next;
+    revealInGrid(next);
+    renderDetail(nav.list[next]);
+    card.scrollTop = 0;
+    card.style.translate = "";
+    card.getAnimations().forEach((a) => { if (!a.animationName) a.cancel(); });  // drop the slide-out, keep the CSS open animation
+    if (!reducedMotion.matches) {
+      await card.animate([{ translate: `${dir * width * 0.6}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }],
+        { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" }).finished.catch(() => {});
+    }
+    swapping = false;
+  }
+
+  (function swipeDetail() {
+    const card = $("#detail .detail");
+    let start = null;  // { x, y, t, axis }
+    card.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || swapping) return;
+      start = { x: e.clientX, y: e.clientY, t: e.timeStamp, axis: null, dx: 0 };
+    });
+    card.addEventListener("pointermove", (e) => {
+      if (!start) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!start.axis && Math.hypot(dx, dy) > 8) {
+        start.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        if (start.axis === "x") card.setPointerCapture(e.pointerId);  // keep following outside the card
+      }
+      if (start.axis !== "x") return;
+      const atEnd = (dx > 0 && nav.index <= 0) || (dx < 0 && nav.index >= nav.list.length - 1);
+      start.dx = atEnd ? dx * 0.25 : dx;  // resist past the first / last cap
+      card.style.translate = `${start.dx}px 0`;
+    });
+    const end = (e) => {
+      if (!start) return;
+      const { axis, dx, t } = start;
+      start = null;
+      if (axis !== "x") return;
+      const fast = Math.abs(dx) / Math.max(1, e.timeStamp - t) > SWIPE_VELOCITY;
+      if (e.type !== "pointercancel" && (Math.abs(dx) > SWIPE_DISTANCE || (fast && Math.abs(dx) > 20))) {
+        showSibling(dx < 0 ? 1 : -1, dx);  // dx < 0: swiped left → next cap
+      } else {
+        card.animate([{ translate: `${dx}px 0` }, { translate: "0 0" }], { duration: 200, easing: "ease-out" });
+        card.style.translate = "";
+      }
+    };
+    card.addEventListener("pointerup", end);
+    card.addEventListener("pointercancel", end);
+    // Once a drag is horizontal, keep the browser from treating it as a scroll:
+    // otherwise a quick swipe leaves a "fling" that swallows the next tap.
+    card.addEventListener("touchmove", (e) => { if (start && start.axis === "x") e.preventDefault(); }, { passive: false });
+  })();
+
+  document.addEventListener("keydown", (e) => {
+    if (!$("#detail").classList.contains("is-open") || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); showSibling(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); showSibling(-1); }
+  });
 
   // ------------------------------------------------------------------
   // Filter sheet

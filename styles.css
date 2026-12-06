@@ -595,6 +595,7 @@ a { color: inherit; }
   overflow-y: auto;
   border-radius: 8px;
   background: var(--surface);
+  touch-action: pan-y;  /* vertical scroll stays native; horizontal swipes switch caps */
 }
 .dtable { border: 1px solid var(--on-surface); font-family: var(--font-code); }
 .dtable__head { display: flex; border-bottom: 1px solid var(--on-surface); background: #f6f6f6; }
