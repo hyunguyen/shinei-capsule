@@ -146,7 +146,7 @@ a { color: inherit; }
 }
 @media (hover: hover) { .btn-icon:hover, .chip-btn:hover { background: var(--surface-variant); } }
 .btn-icon:active, .chip-btn:active { background: var(--outline-variant); }
-.chip-btn { width: 36px; height: 36px; padding: 7px; }  /* search bar action chip: 36px, 20px icon */
+.chip-btn { width: 36px; height: 36px; padding: 7px; border-radius: 8px; }  /* search bar action chip: 36px, 20px icon */
 .chip-btn.is-active { background: var(--surface-variant); border-color: var(--on-surface); }
 @media (hover: hover) { .chip-btn.is-active:hover { background: var(--outline-variant); } }
 .chip-btn.is-active:active { background: var(--outline); }
@@ -294,7 +294,7 @@ a { color: inherit; }
   padding: 7px;
   background: var(--surface-variant);
   border: 1px solid var(--on-surface);
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
