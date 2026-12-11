@@ -319,6 +319,18 @@
     busy = false;
   }
 
+  // The intro floats in and the cards are dealt from below, one after
+  // another: on arriving at the page and on coming back from a result.
+  function dealIn() {
+    intro.classList.add("is-entering");
+    intro.addEventListener("animationend", () => intro.classList.remove("is-entering"), { once: true });
+    for (const c of cards) {
+      c.classList.remove("is-picked", "is-dropping");
+      c.classList.add("is-dealing");
+      c.addEventListener("animationend", () => c.classList.remove("is-dealing"), { once: true });
+    }
+  }
+
   async function backToDeck() {
     if (busy) return;
     busy = true;
@@ -330,13 +342,7 @@
     pick.hidden = false;
     window.scrollTo(0, 0);
     centreDeck();
-    intro.classList.add("is-entering");
-    intro.addEventListener("animationend", () => intro.classList.remove("is-entering"), { once: true });
-    for (const c of cards) {
-      c.classList.remove("is-picked", "is-dropping");
-      c.classList.add("is-dealing");
-      c.addEventListener("animationend", () => c.classList.remove("is-dealing"), { once: true });
-    }
+    dealIn();
     cards[2].focus({ preventScroll: true });
     busy = false;
   }
@@ -388,6 +394,7 @@
 
   document.addEventListener("touchstart", () => {}, { passive: true });
   centreDeck();
+  dealIn();
   // Warm the cache so the reveal never waits on the card art.
   const warm = () => preload([...COLORS.map(artUrl), PLACEHOLDER]);
   "requestIdleCallback" in window ? requestIdleCallback(warm) : setTimeout(warm, 1000);
