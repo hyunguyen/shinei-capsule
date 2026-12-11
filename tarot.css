@@ -212,13 +212,15 @@
 }
 .tfront.is-shining::after { transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1); transform: translateX(130%); }
 
-/* ---------- Result ---------- */
+/* ---------- Result ----------
+   main fills the space between header and footer (styles.css); the result
+   stretches to fill it and centres the reading in it. */
+.tarot { display: flex; flex-direction: column; }
+.tarot-result:not([hidden]) { flex: 1 0 auto; display: flex; }
 .tarot-result__inner {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100vh - 81px - 89px);
-  min-height: calc(100svh - 81px - 89px);
   padding-top: 40px;
   padding-bottom: 40px;
 }
@@ -362,7 +364,11 @@
 
   .tarot-result__inner { align-items: flex-start; padding: 40px 16px; }
   .reading { flex-direction: column; align-items: center; gap: 32px; }
-  .reading__text { align-self: stretch; }
+  .reading__text { align-self: stretch; align-items: center; }
+  /* Title and the first line centred; label rows stay left-aligned. */
+  .reading__head { text-align: center; }
+  .reading__row:not(.reading__row--lead) { text-align: left; }
+  .reading__text .btn-secondary { align-self: center; }
 }
 
 /* =====================================================================

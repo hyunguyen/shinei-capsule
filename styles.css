@@ -49,6 +49,10 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;  /* components have their own pressed states */
 }
+/* Sticky footer: the page is at least one screen tall, so a short page keeps
+   the footer at the bottom instead of pulling it up under the content. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body > main { flex: 1 0 auto; }
 body.is-locked { overflow: hidden; }
 img { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; }

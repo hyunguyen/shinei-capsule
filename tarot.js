@@ -210,7 +210,7 @@
   }
 
   function fillResult(r, mode) {
-    const row = (label, text) => text ? el("div", { class: "reading__row" }, label ? [el("b", { text: label + ": " }), text] : text) : null;
+    const row = (label, text) => text ? el("div", { class: label ? "reading__row" : "reading__row reading__row--lead" }, label ? [el("b", { text: label + ": " }), text] : text) : null;
     const kw = r.reversed ? `${r.keyword}, reversed` : r.keyword;
     if (mode === "yesno") {
       titleEl.textContent = `✦ ${r.answer.toUpperCase()} ✦`;
