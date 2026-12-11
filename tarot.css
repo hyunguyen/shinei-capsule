@@ -35,7 +35,6 @@
 }
 .tarot-copy__title { margin: 0; font: 700 24px/32px var(--font-display); }
 .tarot-copy__text { margin: -12px 0 0; font-size: 18px; line-height: 28px; }  /* 12px under the title */
-.tarot-copy__text u { text-underline-offset: 3px; }
 
 .text-divider {
   display: flex;
@@ -392,32 +391,35 @@
    Mobile • < 768px
    ===================================================================== */
 @media (max-width: 767px) {
-  .tarot-pick__inner { gap: 24px; padding: 24px; }
-  .tarot-intro { gap: 24px; }
-  .tarot-logo img { width: 200px; }
+  .tarot-pick__inner { padding: 24px; }
+  .tarot-logo img { width: 289px; }
   .tarot-copy { gap: 16px; }
   .tarot-copy__title { font-size: 20px; line-height: 24px; }
   .tarot-copy__text, .text-divider { font-size: 16px; line-height: 24px; }
   .tarot-copy__text { margin-top: -4px; }
 
-  /* Swipeable carousel, edge to edge, the middle card centred. */
-  .deck { width: auto; margin: 0 -24px; align-self: stretch; padding: 0 0 4px; }
-  .deck__burst { top: -36px; }
+  /* Swipeable carousel, edge to edge, the middle card centred; the cards
+     keep the fan's tilt. The track scrolls sideways, which would also clip
+     the tilted cards top and bottom, so it gets room below that the
+     negative margin hands back. */
+  .deck { width: auto; margin: 0 -24px; align-self: stretch; padding: 0; }
+  .deck__burst { top: -40px; }
   .deck__burst--l { left: 24px; }
   .deck__burst--r { right: 24px; }
   .deck__track {
     justify-content: flex-start;
-    gap: 16px;
-    padding: 2px calc(50% - 120px);
+    gap: 24px;
+    margin: -4px 0 -56px;
+    padding: 4px calc(50% - 120px) 56px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
   .deck__track::-webkit-scrollbar { display: none; }
-  .tcard, .tcard:nth-child(n) { --r: 0deg; --y: 0px; scroll-snap-align: center; }
+  .tcard { scroll-snap-align: center; }
   .tcard + .tcard { margin-left: 0; }
-  .tcard:focus-visible { transform: none; outline-offset: -4px; }
+  .tcard:focus-visible { transform: translateY(var(--y)) rotate(var(--r)); outline-offset: -4px; }
 
   .tarot-result__inner { align-items: flex-start; padding: 40px 16px; }
   .reading { flex-direction: column; align-items: center; gap: 32px; }
