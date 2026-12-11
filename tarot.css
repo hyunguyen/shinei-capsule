@@ -1,0 +1,379 @@
+/* =====================================================================
+   Yes / No Tarot Reading (tarot.html) — layout from the Figma handoff,
+   motion after the reference video: pick → card flies to the centre on a
+   dark stage → spins inside a glowing ring → front revealed over a
+   sunburst → card settles into the result layout.
+   ===================================================================== */
+
+/* ---------- Pick a card ---------- */
+.tarot-pick__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+.tarot-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+}
+.tarot-logo { margin: 0; }
+.tarot-logo img { width: 406px; height: auto; }
+
+.tarot-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+}
+.tarot-copy__title { margin: 0; font: 700 24px/32px var(--font-display); }
+.tarot-copy__text { margin: -12px 0 0; font-size: 18px; line-height: 28px; }  /* 12px under the title */
+.tarot-copy__text u { text-underline-offset: 3px; }
+
+.text-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--on-surface-variant);
+}
+.text-divider::before,
+.text-divider::after { content: ""; flex: 1; height: 1px; background: var(--outline-variant); }
+
+.btn-dice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-dice img { width: 24px; height: 24px; }
+
+/* ---------- The deck ----------
+   Five card backs, fanned: tilted -8° … 8°, the outer ones lower. On desktop
+   they spread out; as the row narrows they overlap (the margin formula gives
+   Figma's -136px at 768px), and on phones they become a swipeable carousel. */
+.deck {
+  position: relative;
+  width: 100%;
+  padding: 0 32px 48px;
+}
+.deck__burst { position: absolute; top: 0; width: 32px; height: 27px; pointer-events: none; }
+.deck__burst--l { left: 0; }
+.deck__burst--r { right: 0; }
+.deck__track { display: flex; justify-content: center; }
+
+.tcard {
+  --r: 0deg;
+  --y: 0px;
+  position: relative;
+  flex: none;
+  width: 240px;
+  height: 360px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  transform: translateY(var(--y)) rotate(var(--r));
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.tcard + .tcard { margin-left: clamp(-136px, calc((100% - 1200px) / 4), 120px); }
+.tcard:nth-child(1) { --r: -8deg; --y: 34px; }
+.tcard:nth-child(2) { --r: -4deg; --y: 8px; }
+.tcard:nth-child(4) { --r: 4deg;  --y: 8px; }
+.tcard:nth-child(5) { --r: 8deg;  --y: 34px; }
+.tcard img { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); max-width: none; pointer-events: none; }
+.tcard:focus-visible { outline-offset: 6px; }
+@media (hover: hover) {
+  .tcard:hover { transform: translateY(calc(var(--y) - 20px)) rotate(var(--r)); filter: drop-shadow(0 16px 20px rgba(41, 60, 154, 0.25)); }
+}
+.tcard:focus-visible { transform: translateY(calc(var(--y) - 20px)) rotate(var(--r)); }
+.tcard:active { transform: translateY(calc(var(--y) - 10px)) rotate(var(--r)) scale(0.98); }
+
+/* Leaving: the other cards drop and fade, the intro floats up. Coming back:
+   the cards are dealt in again from below, one after another. */
+.tarot-intro, .tcard-wrap { transition: opacity 0.3s ease, transform 0.3s ease; }
+.is-picking .tarot-intro { opacity: 0; transform: translateY(-24px); }
+.is-picking .deck__burst { opacity: 0; transition: opacity 0.2s ease; }
+.tcard.is-dropping {
+  opacity: 0;
+  transform: translateY(calc(var(--y) + 120px)) rotate(calc(var(--r) * 2));
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.5, 0, 0.75, 0);
+}
+.tcard.is-picked { visibility: hidden; }
+@keyframes deal-in {
+  from { opacity: 0; transform: translateY(calc(var(--y) + 160px)) rotate(calc(var(--r) * 3)); }
+  to   { opacity: 1; transform: translateY(var(--y)) rotate(var(--r)); }
+}
+.tcard.is-dealing { animation: deal-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes intro-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+.tarot-intro.is-entering { animation: intro-in 0.4s ease-out both; }
+
+/* ---------- Card front ----------
+   Colour variants from the Figma component: --c border, --l light fill. */
+.tfront {
+  --c: #b3c5f7;
+  --l: #ebf0fd;
+  position: relative;
+  width: 240px;
+  height: 360px;
+  padding: 2px;  /* + 2px border = Figma's 4px inset */
+  border: 2px solid var(--c);
+  border-radius: 16px;
+  background: var(--l);
+  font: 400 14px/20px var(--font-code);
+  color: var(--on-surface);
+  text-align: left;
+  overflow: hidden;
+}
+.tfront--red    { --c: #f4b6bc; --l: #fcecee; }
+.tfront--purple { --c: #d6b9ff; --l: #f4edff; }
+.tfront--green  { --c: #a3d1a9; --l: #e7f3e8; }
+.tfront--yellow { --c: #ffb90d; --l: #ffefc0; }
+.tfront--orange { --c: #fcb787; --l: #feede0; }
+.tfront--lime   { --c: #b3d244; --l: #e5f99a; }
+.tfront--gray   { --c: #c6c5c5; --l: #efefef; }
+.tfront__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.tfront__art {
+  position: relative;
+  flex: none;
+  height: 284px;
+  margin-bottom: -32px;
+  background: center top / 232px 284px no-repeat;
+}
+.tfront__cap {
+  position: absolute;
+  left: calc(50% - 77.2px);
+  top: calc(142px - 77.2px);
+  width: 154.4px;
+  height: 154.4px;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tfront.is-reversed .tfront__cap { transform: rotate(180deg); }
+.tfront__id {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 0 0 8px 8px;
+  background: var(--l);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tfront__info { position: relative; margin-top: auto; }
+.tfront__head { display: flex; align-items: flex-end; margin-bottom: -1px; }
+.tfront__head span {
+  max-width: calc(100% - 24px);
+  padding: 8px 0 8px 8px;
+  background: var(--l);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tfront__head i {
+  align-self: stretch;
+  flex: none;
+  width: 24px;
+  background: var(--l);
+  -webkit-mask: url("assets/folder-head.svg") left bottom / 100% 100% no-repeat;
+  mask: url("assets/folder-head.svg") left bottom / 100% 100% no-repeat;
+}
+.tfront__rows { padding: 0 8px; background: var(--l); }
+.tfront__rows .tag-row__k { font-weight: 500; }
+
+/* Shine sweeping across the card when it is revealed. */
+.tfront::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.75) 48%, rgba(255, 255, 255, 0.75) 52%, transparent 70%);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+.tfront.is-shining::after { transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1); transform: translateX(130%); }
+
+/* ---------- Result ---------- */
+.tarot-result__inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 81px - 89px);
+  min-height: calc(100svh - 81px - 89px);
+  padding-top: 40px;
+  padding-bottom: 40px;
+}
+.reading { display: flex; align-items: flex-start; gap: 24px; width: 100%; max-width: 600px; }
+.reading__card { flex: none; width: 240px; height: 360px; }
+.reading__card.is-waiting { visibility: hidden; }
+.reading__text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+.reading__head { align-self: stretch; }
+.reading__title { margin: 0; font: 700 32px/38px var(--font-display); outline: none; }
+.reading__row { padding: 12px 0; border-bottom: 1px solid var(--outline-variant); }
+.reading__row b { font-weight: 600; }
+.reading__text .btn-secondary { align-self: flex-start; }
+
+/* Text arrives after the card has landed. */
+.reading__text > * { opacity: 0; transform: translateY(12px); }
+.reading.is-in .reading__text > * { opacity: 1; transform: none; transition: opacity 0.35s ease, transform 0.35s ease; }
+.reading.is-in .reading__text > :nth-child(2) { transition-delay: 0.12s; }
+.reading.is-out { opacity: 0; transition: opacity 0.2s ease; }
+
+/* ---------- Reveal stage ---------- */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: rgba(27, 27, 27, 0);
+  transition: background-color 0.4s ease;
+}
+.stage.is-dark { background: rgba(27, 27, 27, 0.94); }
+.stage.is-leaving { background: rgba(27, 27, 27, 0); transition-duration: 0.45s; }
+
+/* Sunburst: soft rays and a primary glow behind the revealed card. */
+.stage__rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax 0 0 -80vmax;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(97, 125, 230, 0.55) 0, rgba(61, 86, 180, 0.25) 14%, transparent 34%),
+    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.09) 0deg 5deg, transparent 5deg 15deg);
+  -webkit-mask: radial-gradient(circle, #000 0, rgba(0, 0, 0, 0.6) 22%, transparent 45%);
+  mask: radial-gradient(circle, #000 0, rgba(0, 0, 0, 0.6) 22%, transparent 45%);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.5s ease, transform 0.8s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.stage.is-burst .stage__rays { opacity: 1; transform: scale(1); }
+.stage.is-leaving .stage__rays { opacity: 0; transition-duration: 0.3s; }
+@keyframes rays-spin { to { rotate: 360deg; } }
+.stage__rays { animation: rays-spin 40s linear infinite; }
+
+.stage__scene { position: absolute; inset: 0; perspective: 1400px; }
+
+/* The flying card: centred in the stage, moved with transforms only. */
+.fly {
+  position: absolute;
+  left: calc(50% - 120px);
+  top: calc(50% - 180px);
+  width: 240px;
+  height: 360px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.fly__flip { position: absolute; inset: 0; transform-style: preserve-3d; }
+.fly__face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.fly__face--back img { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); max-width: none; }
+.fly__face--front { transform: rotateY(180deg); }
+
+/* Glowing ring orbiting the card: a circle laid almost flat (rotateX), so it
+   reads as an ellipse, then spun around its own axis — the bright head swings
+   in front of the card and behind it. */
+.fly__orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 420px;
+  height: 420px;
+  margin: -210px 0 0 -210px;
+  transform: rotateX(77deg);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.fly__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(120, 150, 245, 0) 0deg, rgba(120, 150, 245, 0) 110deg, rgba(160, 182, 248, 0.6) 250deg, #6b8cf0 340deg, #ffffff 356deg, rgba(120, 150, 245, 0) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 16px), #000 calc(100% - 15px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 16px), #000 calc(100% - 15px));
+  filter: drop-shadow(0 0 10px rgba(140, 170, 255, 0.9));
+  opacity: 0;
+}
+
+/* =====================================================================
+   Tablet • 768–1279px
+   ===================================================================== */
+@media (max-width: 1279px) {
+  /* Overlapping cards: lift the hovered one above its neighbours. */
+  @media (hover: hover) { .tcard:hover { z-index: 1; } }
+  .tcard:focus-visible { z-index: 1; }
+}
+
+/* =====================================================================
+   Mobile • < 768px
+   ===================================================================== */
+@media (max-width: 767px) {
+  .tarot-pick__inner { gap: 24px; padding: 24px; }
+  .tarot-intro { gap: 24px; }
+  .tarot-logo img { width: 200px; }
+  .tarot-copy { gap: 16px; }
+  .tarot-copy__title { font-size: 20px; line-height: 24px; }
+  .tarot-copy__text, .text-divider { font-size: 16px; line-height: 24px; }
+  .tarot-copy__text { margin-top: -4px; }
+
+  /* Swipeable carousel, edge to edge, the middle card centred. */
+  .deck { width: auto; margin: 0 -24px; align-self: stretch; padding: 0 0 4px; }
+  .deck__burst { top: -36px; }
+  .deck__burst--l { left: 24px; }
+  .deck__burst--r { right: 24px; }
+  .deck__track {
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 2px calc(50% - 120px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .deck__track::-webkit-scrollbar { display: none; }
+  .tcard, .tcard:nth-child(n) { --r: 0deg; --y: 0px; scroll-snap-align: center; }
+  .tcard + .tcard { margin-left: 0; }
+  .tcard:focus-visible { transform: none; outline-offset: -4px; }
+
+  .tarot-result__inner { align-items: flex-start; padding: 40px 16px; }
+  .reading { flex-direction: column; align-items: center; gap: 32px; }
+  .reading__text { align-self: stretch; }
+}
+
+/* =====================================================================
+   Reduced motion: no flying, spinning or dealing — the result fades in.
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .tcard, .tcard.is-dropping, .tarot-intro, .tfront__cap { transition: opacity 0.15s linear; }
+  .tcard:hover, .tcard:focus-visible, .tcard:active, .tcard.is-dropping { transform: translateY(var(--y)) rotate(var(--r)); }
+  .is-picking .tarot-intro { transform: none; }
+  .tcard.is-dealing, .tarot-intro.is-entering { animation: fade-in 0.2s linear both; }
+  .reading.is-in .reading__text > * { transform: none; transition: opacity 0.2s linear; }
+  .reading__text > * { transform: none; }
+  .stage__rays { animation: none; }
+}

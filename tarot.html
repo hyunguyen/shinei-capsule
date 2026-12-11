@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // iOS Safari zooms into any focused input under 16px (ours are 14px). maximum-scale=1
+    // stops that on iOS, where pinch-zoom still works; Android would lose pinch-zoom, so
+    // apply it on iPhone/iPad only. Runs here, before the page renders.
+    (function () {
+      var ua = navigator.userAgent, p = navigator.platform;
+      var ios = /iP(hone|od|ad)/.test(p) || /iPhone|iPad|iPod/.test(ua) || (p === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (ios) document.querySelector('meta[name="viewport"]').setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1");
+    })();
+  </script>
+  <title>Yes / No Tarot Reading · ShinEi’s Capsule</title>
+  <meta name="description" content="Think of a question, pick a card and let a crown cap from ShinEi’s collection answer Yes or No.">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/logo.png" sizes="any" type="image/png">
+  <!-- Home-screen icons: iOS reads apple-touch-icon (opaque, it masks the corners itself); Android reads the manifest -->
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="ShinEi">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261211a">
+  <link rel="stylesheet" href="tarot.css?v=20261211a">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="nav__logo" href="./" aria-label="Home"><img src="assets/logo.png" alt="ShinEi" width="72" height="72"></a>
+      <nav class="nav__links" aria-label="Main">
+        <a class="nav-item" id="nav-analytics" href="#">Analytics</a>
+        <a class="nav-item" id="nav-story" href="#">My story</a>
+        <a class="nav-item" id="nav-contact" href="#contact">Contact</a>
+        <a class="nav-item is-active" href="tarot.html" aria-current="page">Tarot reading</a>
+      </nav>
+      <button class="btn-icon nav__menu" id="menu-open" type="button" aria-label="Open menu" aria-haspopup="dialog">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 17C20.5523 17 21 17.4477 21 18C21 18.5523 20.5523 19 20 19H4C3.44772 19 3 18.5523 3 18C3 17.4477 3.44772 17 4 17H20ZM20 11C20.5523 11 21 11.4477 21 12C21 12.5523 20.5523 13 20 13H4C3.44772 13 3 12.5523 3 12C3 11.4477 3.44772 11 4 11H20ZM20 5C20.5523 5 21 5.44772 21 6C21 6.55228 20.5523 7 20 7H4C3.44772 7 3 6.55228 3 6C3 5.44772 3.44772 5 4 5H20Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+    <main class="tarot" id="tarot">
+    <!-- Pick a card -->
+    <section class="tarot-pick" id="pick">
+      <div class="wrap tarot-pick__inner">
+        <div class="tarot-intro" id="intro">
+          <h1 class="tarot-logo"><img src="assets/tarot/logo.png" alt="ShinEi’s Capsule: Yes / No Tarot Reading" width="406" height="140"></h1>
+          <div class="tarot-copy">
+            <h2 class="tarot-copy__title">Have a question on your mind?</h2>
+            <p class="tarot-copy__text">Think of a question you'd like answered, focus on it, then <u>pick a card</u> to reveal your Yes or No (or Maybe?!).</p>
+            <div class="text-divider"><span>No question in mind?</span></div>
+            <button class="btn-secondary btn-dice" id="random" type="button">
+              <img src="assets/tarot/dice.png" alt="" width="24" height="24">
+              Get a random message
+            </button>
+          </div>
+        </div>
+        <div class="deck" id="deck" role="group" aria-label="Pick a card">
+          <img class="deck__burst deck__burst--l" src="assets/tarot/sparkle-l.png" alt="" width="32" height="27">
+          <img class="deck__burst deck__burst--r" src="assets/tarot/sparkle-r.png" alt="" width="32" height="27">
+          <div class="deck__track" id="deck-track"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section class="tarot-result" id="result" hidden>
+      <div class="wrap tarot-result__inner">
+        <div class="reading">
+          <div class="reading__card" id="result-card"></div>
+          <div class="reading__text" aria-live="polite">
+            <div class="reading__head">
+              <h1 class="reading__title" id="result-title" tabindex="-1"></h1>
+              <div class="reading__rows" id="result-rows"></div>
+            </div>
+            <button class="btn-secondary" id="again" type="button">Ask another question</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reveal stage: dark backdrop, the picked card, orbit ring and sunburst -->
+  <div class="stage" id="stage" hidden aria-hidden="true">
+    <div class="stage__rays"></div>
+    <div class="stage__scene" id="stage-scene"></div>
+  </div>
+
+  <footer class="footer" id="contact">
+    <div class="wrap footer__inner">
+      <div class="footer__brand">
+        <img src="assets/logo.png" alt="" width="52" height="52">
+        <span id="footer-text">ShinEi’s Capsule | 2026</span>
+      </div>
+      <div class="footer__links">
+        <a id="c-email" href="#">email</a>
+        <a id="c-linkedin" href="#" target="_blank" rel="noopener">LinkedIn</a>
+        <a id="c-behance" href="#" target="_blank" rel="noopener">Behance</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile menu -->
+  <div class="overlay overlay--bottom" id="menu" hidden>
+    <div class="menu" role="dialog" aria-modal="true" aria-label="Menu">
+      <nav class="menu__list">
+        <a class="nav-item" href="./">Home</a>
+        <a class="nav-item" id="menu-analytics" href="#">Analytics</a>
+        <a class="nav-item" id="menu-story" href="#">My story</a>
+        <a class="nav-item" id="menu-contact" href="#contact">Contact</a>
+        <a class="nav-item is-active" href="tarot.html" aria-current="page">Tarot reading</a>
+      </nav>
+      <button class="menu__close" type="button" data-close>Close</button>
+    </div>
+  </div>
+
+  <script src="config.js?v=20261211a"></script>
+  <script src="data/snapshot.js?v=1796022404"></script>
+  <script src="data/messages.js?v=1796984658"></script>
+  <script src="tarot.js?v=20261211a"></script>
+</body>
+</html>

@@ -1,0 +1,400 @@
+(() => {
+  "use strict";
+
+  // ------------------------------------------------------------------
+  // Yes / No Tarot Reading
+  //
+  // A cap is drawn at random from the collection; 30% of the time it comes
+  // out reversed (cap upside down, "Reversed …" columns). Its tags come from
+  // the sheet: product type, colours and symbols ("Visual tag"). The main
+  // tag is the first symbol, else the first colour, else the product type.
+  // In Yes/No mode every tag votes with its Answer (or Reversed answer) and
+  // the most votes win; ties go to the higher-priority tag.
+  // ------------------------------------------------------------------
+  const CFG = window.CONFIG;
+  const COL = CFG.columns;
+  const PLACEHOLDER = "assets/cap-placeholder.png";
+  const REVERSED_CHANCE = 0.3;
+  const COLORS = ["blue", "red", "purple", "green", "yellow", "orange", "lime", "gray"];
+  const artUrl = (color) => `assets/tarot/art-${color}.png`;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const el = (tag, attrs = {}, ...kids) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null) node.append(kid);
+    return node;
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const key = (s) => String(s || "").trim().toLowerCase();
+
+  // ------------------------------------------------------------------
+  // Data
+  // ------------------------------------------------------------------
+  function imageUrl(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    const m = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
+    return m ? `https://lh3.googleusercontent.com/d/${m[1]}=w600` : s;
+  }
+
+  function loadCaps() {
+    const snap = window.SNAPSHOT;
+    if (!snap) return [];
+    const header = snap.header.map((c) => c.trim());
+    const idx = {};
+    for (const [k, name] of Object.entries(COL)) idx[k] = header.indexOf(name);
+    return snap.rows
+      .map((r) => {
+        const cap = {};
+        for (const k of Object.keys(COL)) cap[k] = idx[k] >= 0 ? String(r[idx[k]] ?? "").trim() : "";
+        cap.image = imageUrl(cap.image);
+        return cap;
+      })
+      .filter((c) => c.id || c.brand || c.product);
+  }
+
+  function loadMessages() {
+    const src = window.CAP_MESSAGES;
+    const map = {};
+    if (!src) return map;
+    const col = (name) => src.header.indexOf(name);
+    const c = {
+      group: col("Group"), tag: col("Tag"), keyword: col("Keyword"),
+      message: col("Message"), rmessage: col("Reversed message"),
+      answer: col("Answer"), ranswer: col("Reversed answer"),
+      yn: col("Yes/No message"), ryn: col("Yes/No reversed message"), spread: col("Spread line"),
+    };
+    for (const r of src.rows) {
+      const get = (k) => (c[k] >= 0 ? String(r[c[k]] ?? "").trim() : "");
+      const g = key(get("group"));
+      const m = { tag: get("tag") };
+      for (const k of Object.keys(c)) if (k !== "group" && k !== "tag") m[k] = get(k);
+      m.group = g.includes("product") ? "product" : /colou?r/.test(g) ? "colour" : "symbol";
+      // reversed columns fall back to the upright ones if a cell is empty
+      m.rmessage ||= m.message; m.ranswer ||= m.answer; m.ryn ||= m.yn;
+      map[key(m.tag)] = m;
+    }
+    return map;
+  }
+
+  const caps = loadCaps();
+  const MSG = loadMessages();
+
+  // Card colour from the cap's colours: the first real hue wins, neutrals
+  // only when there is no hue; green with yellow/gold gets the lime card.
+  const HUE = { blue: "blue", red: "red", pink: "red", purple: "purple", green: "green", yellow: "yellow", gold: "yellow", orange: "orange", brown: "orange", bronze: "orange", beige: "orange" };
+  const NEUTRAL = { black: "gray", gray: "gray", grey: "gray", silver: "gray", white: "blue" };
+  function cardColor(colours) {
+    const c = colours.map(key);
+    if (c.includes("green") && (c.includes("yellow") || c.includes("gold"))) return "lime";
+    const hue = c.find((x) => HUE[x]);
+    if (hue) return HUE[hue];
+    const n = c.find((x) => NEUTRAL[x]);
+    return n ? NEUTRAL[n] : "blue";
+  }
+
+  function read(cap, reversed) {
+    const tags = cap.visual.split(",").map((s) => s.trim()).filter(Boolean);
+    const symbols = tags.filter((t) => MSG[key(t)]?.group === "symbol");
+    const colours = tags.filter((t) => MSG[key(t)]?.group === "colour");
+    const product = MSG[key(cap.product)]?.group === "product" ? cap.product : "Unknown";
+    const order = [...symbols, ...colours, product].map((t) => MSG[key(t)]).filter(Boolean);
+    const main = order[0] || {};
+    const ans = (m) => (reversed ? m.ranswer : m.answer);
+
+    const votes = new Map();
+    for (const m of order) votes.set(ans(m), (votes.get(ans(m)) || 0) + 1);
+    let answer = ans(main), best = 0;
+    for (const m of order) if (votes.get(ans(m)) > best) { best = votes.get(ans(m)); answer = ans(m); }
+    const voice = order.find((m) => ans(m) === answer) || main;
+
+    return {
+      reversed,
+      answer: answer || "Maybe",
+      yesNo: (reversed ? voice.ryn : voice.yn) || "",
+      keyword: main.keyword || "Mystery",
+      message: (reversed ? main.rmessage : main.message) || "",
+      energy: colours.length ? MSG[key(colours[0])].spread : "",
+      advice: MSG[key(product)]?.spread || "",
+      color: cardColor(colours),
+    };
+  }
+
+  const drawCap = () => caps[Math.floor(Math.random() * caps.length)];
+
+  // ------------------------------------------------------------------
+  // Card front (Figma "Capsule tarot card", front side)
+  // ------------------------------------------------------------------
+  function frontCard(cap, r) {
+    const img = el("img", { class: "tfront__cap", src: cap.image || PLACEHOLDER, alt: "" });
+    img.addEventListener("error", () => { if (!img.src.endsWith(PLACEHOLDER)) img.src = PLACEHOLDER; }, { once: true });
+    const label = [cap.brand, cap.product, cap.country].filter(Boolean).join(", ");
+    return el("div", {
+      class: `tfront tfront--${r.color}`,
+      role: "img",
+      "aria-label": `Cap ${cap.id}${label ? ": " + label : ""}${r.reversed ? " (reversed)" : ""}`,
+    },
+      el("div", { class: "tfront__inner" },
+        el("div", { class: "tfront__art", style: `background-image:url("${artUrl(r.color)}")` }, img),
+        cap.id ? el("div", { class: "tfront__id", text: cap.id }) : null,
+        el("div", { class: "tfront__info" },
+          el("div", { class: "tfront__head" }, el("span", { text: cap.product || "Unknown" }), el("i")),
+          el("div", { class: "tfront__rows" },
+            el("div", { class: "tag-row" }, el("div", { class: "tag-row__k", text: "BRAND" }), el("div", { class: "tag-row__v", text: cap.brand || "—" })),
+            el("div", { class: "tag-row" }, el("div", { class: "tag-row__k", text: "COUNTRY" }), el("div", { class: "tag-row__v", text: cap.country || "—" }))))));
+  }
+
+  // ------------------------------------------------------------------
+  // Page
+  // ------------------------------------------------------------------
+  const pick = $("#pick");
+  const intro = $("#intro");
+  const track = $("#deck-track");
+  const result = $("#result");
+  const reading = $(".reading");
+  const slot = $("#result-card");
+  const titleEl = $("#result-title");
+  const rowsEl = $("#result-rows");
+  const againBtn = $("#again");
+  const stage = $("#stage");
+  const scene = $("#stage-scene");
+  const isMobile = () => matchMedia("(max-width: 767px)").matches;
+
+  const cards = Array.from({ length: 5 }, (_, i) =>
+    el("button", { class: "tcard", type: "button", style: `--i:${i}`, "aria-label": `Pick card ${i + 1} of 5`, onclick: (e) => draw(e.currentTarget, "yesno") },
+      el("img", { src: "assets/tarot/card-back.png", alt: "", width: 244, height: 364, draggable: "false" })));
+  track.replaceChildren(...cards);
+
+  function centreDeck() {
+    if (!isMobile()) return;
+    const c = cards[2];
+    track.scrollLeft = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
+  }
+  // On phones the random message uses the card in the middle of the carousel.
+  function middleCard() {
+    if (!isMobile()) return cards[2];
+    const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
+    return cards.reduce((a, b) => {
+      const d = (c) => Math.abs(c.getBoundingClientRect().left + c.offsetWidth / 2 - mid);
+      return d(b) < d(a) ? b : a;
+    });
+  }
+
+  function lockScroll() {
+    if (document.body.classList.contains("is-locked")) return;
+    const gap = window.innerWidth - document.documentElement.clientWidth;
+    if (gap > 0) document.body.style.paddingRight = gap + "px";
+    document.body.classList.add("is-locked");
+  }
+  function unlockScroll() {
+    if (document.querySelector(".overlay.is-open") || !stage.hidden) return;
+    document.body.classList.remove("is-locked");
+    document.body.style.paddingRight = "";
+  }
+
+  function preload(srcs) {
+    const all = Promise.all(srcs.map((src) => new Promise((done) => {
+      const i = new Image();
+      i.onload = i.onerror = done;
+      i.src = src;
+    })));
+    return Promise.race([all, wait(1500)]);
+  }
+
+  function fillResult(r, mode) {
+    const row = (label, text) => text ? el("div", { class: "reading__row" }, label ? [el("b", { text: label + ": " }), text] : text) : null;
+    const kw = r.reversed ? `${r.keyword}, reversed` : r.keyword;
+    if (mode === "yesno") {
+      titleEl.textContent = `✦ ${r.answer.toUpperCase()} ✦`;
+      rowsEl.replaceChildren(...[row("", r.yesNo), row(kw, r.message), row("Energy", r.energy), row("Advice", r.advice)].filter(Boolean));
+      againBtn.textContent = "Ask another question";
+    } else {
+      titleEl.textContent = r.reversed ? `${r.keyword} card (reversed)` : `${r.keyword} card`;
+      rowsEl.replaceChildren(...[row("", r.message), row("Energy", r.energy), row("Advice", r.advice)].filter(Boolean));
+      againBtn.textContent = "Go back";
+    }
+  }
+
+  function showResultPage() {
+    pick.hidden = true;
+    result.hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  let busy = false;
+
+  async function draw(card, mode) {
+    if (busy || !caps.length) return;
+    busy = true;
+    const cap = drawCap();
+    const r = read(cap, Math.random() < REVERSED_CHANCE);
+    const front = frontCard(cap, r);
+    fillResult(r, mode);
+    reading.classList.remove("is-in", "is-out");
+    await preload([artUrl(r.color), cap.image || PLACEHOLDER]);
+
+    if (reducedMotion.matches) {
+      if (r.reversed) front.classList.add("is-reversed");
+      slot.replaceChildren(front);
+      showResultPage();
+      requestAnimationFrame(() => reading.classList.add("is-in"));
+      titleEl.focus({ preventScroll: true });
+      busy = false;
+      return;
+    }
+
+    // 1. The picked card leaves the deck for the centre of a dark stage.
+    const rect = card.getBoundingClientRect();
+    const angle = parseFloat(getComputedStyle(card).getPropertyValue("--r")) || 0;
+    const vx = innerWidth / 2, vy = innerHeight / 2;
+    const S = Math.min(1.25, (innerHeight * 0.6) / 360, (innerWidth * 0.62) / 240);
+    const ring = el("div", { class: "fly__ring" });
+    const flip = el("div", { class: "fly__flip" },
+      el("div", { class: "fly__face fly__face--back" }, el("img", { src: "assets/tarot/card-back.png", alt: "" })),
+      el("div", { class: "fly__face fly__face--front" }, front));
+    const fly = el("div", { class: "fly" }, flip, el("div", { class: "fly__orbit" }, ring));
+    scene.replaceChildren(fly);
+
+    pick.classList.add("is-picking");
+    for (const c of cards) c.classList.add(c === card ? "is-picked" : "is-dropping");
+    stage.hidden = false;
+    lockScroll();
+    requestAnimationFrame(() => stage.classList.add("is-dark"));
+
+    const from = `translate(${rect.left + rect.width / 2 - vx}px, ${rect.top + rect.height / 2 - vy}px) rotate(${angle}deg) scale(1)`;
+    const atCentre = `translate(0px, 0px) rotate(0deg) scale(${S})`;
+    await fly.animate([
+      { transform: from },
+      { transform: `translate(0px, -14px) rotate(${-angle * 0.3}deg) scale(${S * 1.06})`, offset: 0.7 },
+      { transform: atCentre },
+    ], { duration: 650, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)", fill: "forwards" }).finished;
+
+    // 2. It spins inside the glowing ring and lands face up over a sunburst.
+    const spin = flip.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(540deg)" }],
+      { duration: 1150, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" });
+    ring.animate([
+      { opacity: 0, transform: "rotate(0deg) scale(0.7)" },
+      { opacity: 1, transform: "rotate(-200deg) scale(1)", offset: 0.2 },
+      { opacity: 1, offset: 0.75 },
+      { opacity: 0, transform: "rotate(-1000deg) scale(1.08)" },
+    ], { duration: 1300, easing: "cubic-bezier(0.4, 0, 0.3, 1)", fill: "forwards" });
+    fly.animate([
+      { transform: atCentre },
+      { transform: `translate(0px, -18px) rotate(0deg) scale(${S * 1.04})`, offset: 0.5 },
+      { transform: atCentre },
+    ], { duration: 1150, easing: "ease-in-out", fill: "forwards" });
+    setTimeout(() => stage.classList.add("is-burst"), 650);
+    await spin.finished;
+
+    front.classList.add("is-shining");
+    if (r.reversed) setTimeout(() => front.classList.add("is-reversed"), 350);
+    await wait(r.reversed ? 1700 : 1300);
+
+    // 3. The card settles into its place in the result layout.
+    showResultPage();
+    slot.classList.add("is-waiting");
+    const t = slot.getBoundingClientRect();
+    const to = `translate(${t.left + t.width / 2 - vx}px, ${t.top + t.height / 2 - vy}px) rotate(0deg) scale(1)`;
+    stage.classList.add("is-leaving");
+    await fly.animate([{ transform: atCentre }, { transform: to }],
+      { duration: 600, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" }).finished;
+
+    front.classList.remove("is-shining");
+    slot.replaceChildren(front);
+    slot.classList.remove("is-waiting");
+    stage.hidden = true;
+    stage.classList.remove("is-dark", "is-burst", "is-leaving");
+    scene.replaceChildren();
+    unlockScroll();
+    reading.classList.add("is-in");
+    titleEl.focus({ preventScroll: true });
+    busy = false;
+  }
+
+  async function backToDeck() {
+    if (busy) return;
+    busy = true;
+    reading.classList.add("is-out");
+    await wait(reducedMotion.matches ? 0 : 200);
+    result.hidden = true;
+    reading.classList.remove("is-in", "is-out");
+    pick.classList.remove("is-picking");
+    pick.hidden = false;
+    window.scrollTo(0, 0);
+    centreDeck();
+    intro.classList.add("is-entering");
+    intro.addEventListener("animationend", () => intro.classList.remove("is-entering"), { once: true });
+    for (const c of cards) {
+      c.classList.remove("is-picked", "is-dropping");
+      c.classList.add("is-dealing");
+      c.addEventListener("animationend", () => c.classList.remove("is-dealing"), { once: true });
+    }
+    cards[2].focus({ preventScroll: true });
+    busy = false;
+  }
+
+  $("#random").addEventListener("click", () => draw(middleCard(), "random"));
+  againBtn.addEventListener("click", backToDeck);
+
+  // ------------------------------------------------------------------
+  // Nav, mobile menu, footer (same behaviour as the home page)
+  // ------------------------------------------------------------------
+  const CLOSE_MS = 220;
+  const menu = $("#menu");
+  let lastFocus = null;
+  function openMenu() {
+    lastFocus = document.activeElement;
+    clearTimeout(menu._hideTimer);
+    menu.classList.remove("is-closing");
+    menu.hidden = false;
+    menu.classList.add("is-open");
+    lockScroll();
+    menu.querySelector("[data-close]").focus({ preventScroll: true });
+  }
+  function closeMenu() {
+    if (!menu.classList.contains("is-open")) return;
+    menu.classList.remove("is-open");
+    menu.classList.add("is-closing");
+    menu._hideTimer = setTimeout(() => {
+      menu.hidden = true;
+      menu.classList.remove("is-closing");
+      unlockScroll();
+    }, reducedMotion.matches ? 0 : CLOSE_MS);
+    lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
+  }
+  $("#menu-open").addEventListener("click", openMenu);
+  menu.addEventListener("click", (e) => {
+    if (e.target === menu || e.target.closest("[data-close]") || e.target.closest("a")) closeMenu();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+  for (const id of ["nav-analytics", "menu-analytics"]) $("#" + id).href = CFG.nav.analytics;
+  for (const id of ["nav-story", "menu-story"]) $("#" + id).href = CFG.nav.myStory;
+  for (const id of ["nav-contact", "menu-contact"]) $("#" + id).href = CFG.nav.contact;
+  const email = $("#c-email");
+  email.href = `mailto:${CFG.contact.email}`;
+  email.textContent = CFG.contact.email;
+  $("#c-linkedin").href = CFG.contact.linkedin;
+  $("#c-behance").href = CFG.contact.behance;
+  $("#footer-text").textContent = CFG.footerText;
+
+  document.addEventListener("touchstart", () => {}, { passive: true });
+  centreDeck();
+  // Warm the cache so the reveal never waits on the card art.
+  const warm = () => preload([...COLORS.map(artUrl), PLACEHOLDER]);
+  "requestIdleCallback" in window ? requestIdleCallback(warm) : setTimeout(warm, 1000);
+
+  // For testing in the console: tarotRead("BE0001") → the reading for that cap.
+  window.tarotRead = (id, reversed = false) => {
+    const cap = caps.find((c) => c.id === id);
+    return cap && read(cap, reversed);
+  };
+})();
