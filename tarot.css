@@ -235,18 +235,27 @@
 }
 
 /* Glint: a four-point star twinkling on the top-right corner while the
-   light sweeps, like a reflection on a glossy surface. */
+   light sweeps, like a reflection on a glossy surface. It sits on its own
+   layer just in front of the card (not inside the flipping face) and its
+   glow is a gradient, not a filter, so every browser draws it. */
+.fly__glints {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(4px);
+  pointer-events: none;
+}
 .glint {
   position: absolute;
-  top: -16px;
-  right: -16px;
-  width: 40px;
-  height: 40px;
+  top: -26px;
+  right: -26px;
+  width: 56px;
+  height: 56px;
+  padding: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0.35) 22%, rgba(255, 255, 255, 0) 62%);
   color: #fff;
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9));
   opacity: 0;
   transform: scale(0);
-  pointer-events: none;
 }
 .glint svg { display: block; width: 100%; height: 100%; }
 @keyframes twinkle {
@@ -257,8 +266,9 @@
 }
 .fly.is-glossy .glint {
   animation:
-    twinkle 0.65s ease-out 0.3s both,
-    twinkle 0.6s ease-out 1.35s forwards;
+    twinkle 0.6s ease-out 0.2s both,
+    twinkle 0.5s ease-out 0.85s forwards,
+    twinkle 0.5s ease-out 1.4s forwards;
 }
 
 /* ---------- Result ----------

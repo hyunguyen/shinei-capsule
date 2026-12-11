@@ -266,8 +266,8 @@
     const ring = el("div", { class: "fly__ring" });
     const flip = el("div", { class: "fly__flip" },
       el("div", { class: "fly__face fly__face--back" }, el("img", { src: "assets/tarot/card-back.png", alt: "" })),
-      el("div", { class: "fly__face fly__face--front" }, front, glint()));
-    const fly = el("div", { class: "fly" }, flip, el("div", { class: "fly__orbit" }, ring));
+      el("div", { class: "fly__face fly__face--front" }, front));
+    const fly = el("div", { class: "fly" }, flip, el("div", { class: "fly__orbit" }, ring), el("div", { class: "fly__glints" }, glint()));
     scene.replaceChildren(fly);
 
     pick.classList.add("is-picking");
