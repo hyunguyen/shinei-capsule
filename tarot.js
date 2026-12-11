@@ -229,6 +229,13 @@
     window.scrollTo(0, 0);
   }
 
+  // Four-point star for the glint on the revealed card.
+  function glint() {
+    const span = el("span", { class: "glint" });
+    span.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z"/></svg>';
+    return span;
+  }
+
   let busy = false;
 
   async function draw(card, mode) {
@@ -259,7 +266,7 @@
     const ring = el("div", { class: "fly__ring" });
     const flip = el("div", { class: "fly__flip" },
       el("div", { class: "fly__face fly__face--back" }, el("img", { src: "assets/tarot/card-back.png", alt: "" })),
-      el("div", { class: "fly__face fly__face--front" }, front));
+      el("div", { class: "fly__face fly__face--front" }, front, glint()));
     const fly = el("div", { class: "fly" }, flip, el("div", { class: "fly__orbit" }, ring));
     scene.replaceChildren(fly);
 
@@ -295,8 +302,9 @@
     await spin.finished;
 
     front.classList.add("is-shining");
+    fly.classList.add("is-glossy");
     if (r.reversed) setTimeout(() => front.classList.add("is-reversed"), 350);
-    await wait(r.reversed ? 1700 : 1300);
+    await wait(r.reversed ? 2100 : 1950);  // two gloss passes
 
     // 3. The card settles into its place in the result layout.
     showResultPage();
