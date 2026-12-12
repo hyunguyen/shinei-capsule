@@ -13,22 +13,25 @@ Trang web bộ sưu tập nắp chai, dựng theo bản Figma handoff. Dữ li�
 | `tarot.html`, `tarot.css`, `tarot.js` | Trang *Yes / No Tarot Reading*: chọn bài, rút nắp, animation lật bài, trang kết quả |
 | `data/snapshot.js` | Dữ liệu nắp đồng bộ từ sheet (đừng sửa tay) |
 | `data/messages.js` | Lời đọc Tarot theo tag, đồng bộ từ tab `Cap messages` (đừng sửa tay) |
-| `scripts/build_data.py` | Tạo lại `data/snapshot.js` và `data/messages.js` từ dữ liệu sheet |
+| `data/readings.js` | Lời đọc Tarot riêng cho từng nắp, đồng bộ từ tab `Cap readings` (đừng sửa tay) |
+| `scripts/build_data.py` | Tạo lại `data/snapshot.js`, `data/messages.js` và `data/readings.js` từ dữ liệu sheet |
 | `assets/` | Logo, ảnh nền, ảnh placeholder, ảnh "not found" (xuất từ Figma) |
 
 ## Cập nhật dữ liệu
 
 Sheet **không cần chia sẻ**. Sau khi sửa sheet, nhờ Claude (đã kết nối Google Sheets connector) "cập nhật data", hoặc để tác vụ định kỳ tự làm. Quy trình:
 
-1. Đọc `'Cap listing'!A1:Z`, `'Country'!A1:Z` và `'Cap messages'!A1:Z` qua connector, lưu thành 3 file JSON.
-2. Chạy `python3 scripts/build_data.py cap.json country.json messages.json`: ghi lại `data/snapshot.js`, `data/messages.js` và đổi số phiên bản của chúng trong `index.html` / `tarot.html`. Chỉ sửa lời đọc thì chạy `python3 scripts/build_data.py --messages messages.json`.
-3. Commit và push; GitHub Pages cập nhật sau khoảng 1 phút.
+1. Đọc `'Cap listing'!A1:Z`, `'Country'!A1:Z`, `'Cap messages'!A1:Z` và `'Cap readings'!A1:N` qua connector, lưu thành 4 file JSON.
+2. Thêm nắp mới vào tab `Cap readings`: `python3 scripts/build_data.py --missing cap.json readings.json` in ra các ID có trong Cap listing mà Cap readings chưa có; nối chúng (dạng giá trị, không phải công thức) xuống cuối cột A của `Cap readings`. Không bao giờ sửa tab Cap listing.
+3. Chạy `python3 scripts/build_data.py cap.json country.json messages.json readings.json`: ghi lại `data/snapshot.js`, `data/messages.js`, `data/readings.js` và đổi số phiên bản của chúng trong `index.html` / `tarot.html`. Chỉ sửa lời đọc thì chạy `--messages messages.json` hoặc `--readings readings.json`.
+4. Commit và push; GitHub Pages cập nhật sau khoảng 1 phút.
 
 Muốn đọc sheet trực tiếp thay vào đó: điền `sheetId` trong `config.js` và chia sẻ sheet ở chế độ "Bất kỳ ai có đường liên kết → Người xem".
 
 ## Trang Tarot — cách rút ra lời đọc
 
 - Rút ngẫu nhiên 1 nắp; 30% khả năng nắp ra **ngược** (ảnh nắp xoay 180°, dùng các cột *Reversed …*).
+- **Lời đọc riêng (tab `Cap readings`):** nắp nào đã điền ở đây thì dùng Keyword, Message, Answer và câu Yes/No của chính nó; ô nào trống thì lấy theo tag như bên dưới (ô *Reversed …* trống thì dùng ô thường). *Energy* và *Advice* luôn lấy theo tag. Cột B–G chỉ để xem, tự kéo từ Cap listing theo ID; cột P là danh sách câu trả lời cho dropdown ở cột Answer.
 - Tag chính: biểu tượng (symbol) đầu tiên trong cột *Visual tag*, không có thì màu đầu tiên, rồi đến loại đồ uống. Muốn nắp mang nghĩa khác thì đổi thứ tự tag trong sheet.
 - **Yes/No:** mọi tag (symbol, màu, loại đồ uống) bỏ phiếu bằng cột *Answer* (hoặc *Reversed answer*); nhiều phiếu nhất thắng, hoà thì tag ưu tiên hơn thắng. Câu Yes/No lấy từ tag ưu tiên nhất có cùng đáp án.
 - Các dòng: *Keyword: Message* của tag chính, *Energy* = Spread line của màu đầu tiên, *Advice* = Spread line của loại đồ uống. Chế độ random bỏ dòng Yes/No, tiêu đề là "{Keyword} card".

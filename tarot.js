@@ -10,6 +10,9 @@
   // tag is the first symbol, else the first colour, else the product type.
   // In Yes/No mode every tag votes with its Answer (or Reversed answer) and
   // the most votes win; ties go to the higher-priority tag.
+  // A cap with its own reading in the "Cap readings" tab uses that instead
+  // (keyword, message, answer, Yes/No line); any blank cell there falls back
+  // to the tag reading. Energy and Advice always come from the tags.
   // ------------------------------------------------------------------
   const CFG = window.CONFIG;
   const COL = CFG.columns;
@@ -85,8 +88,29 @@
     return map;
   }
 
+  function loadReadings() {
+    const src = window.CAP_READINGS;
+    const map = {};
+    if (!src) return map;
+    const col = (name) => src.header.indexOf(name);
+    const c = {
+      keyword: col("Keyword"), message: col("Message"), rmessage: col("Reversed message"),
+      answer: col("Answer"), ranswer: col("Reversed answer"),
+      yn: col("Yes/No message"), ryn: col("Yes/No reversed message"),
+    };
+    for (const r of src.rows) {
+      const id = String(r[col("ID")] ?? "").trim().toUpperCase();
+      if (!id) continue;
+      const m = {};
+      for (const [k, i] of Object.entries(c)) m[k] = i >= 0 ? String(r[i] ?? "").trim() : "";
+      map[id] = m;
+    }
+    return map;
+  }
+
   const caps = loadCaps();
   const MSG = loadMessages();
+  const OWN = loadReadings();
 
   // Card colour from the cap's colours: the first real hue wins, neutrals
   // only when there is no hue; green with yellow/gold gets the lime card.
@@ -116,12 +140,20 @@
     for (const m of order) if (votes.get(ans(m)) > best) { best = votes.get(ans(m)); answer = ans(m); }
     const voice = order.find((m) => ans(m) === answer) || main;
 
+    // The cap's own reading, if it has one; like the tag messages, a blank
+    // reversed cell falls back to the upright one.
+    const own = OWN[String(cap.id).toUpperCase()] || {};
+    const pickOwn = (up, rev) => (reversed ? own[rev] || own[up] : own[up]) || "";
+    const ownAnswer = pickOwn("answer", "ranswer");
+    const ownYesNo = pickOwn("yn", "ryn");
+
     return {
       reversed,
-      answer: answer || "Maybe",
-      yesNo: (reversed ? voice.ryn : voice.yn) || "",
-      keyword: main.keyword || "Mystery",
-      message: (reversed ? main.rmessage : main.message) || "",
+      own: Boolean(own.keyword || own.message || own.answer),
+      answer: ownAnswer || answer || "Maybe",
+      yesNo: ownYesNo || (ownAnswer ? "" : (reversed ? voice.ryn : voice.yn)) || "",
+      keyword: own.keyword || main.keyword || "Mystery",
+      message: pickOwn("message", "rmessage") || (reversed ? main.rmessage : main.message) || "",
       energy: colours.length ? MSG[key(colours[0])].spread : "",
       advice: MSG[key(product)]?.spread || "",
       color: cardColor(colours),
