@@ -243,10 +243,9 @@
 
   function fillResult(r, mode) {
     const row = (label, text) => text ? el("div", { class: label ? "reading__row" : "reading__row reading__row--lead" }, label ? [el("b", { text: label + ": " }), text] : text) : null;
-    const kw = r.reversed ? `${r.keyword}, reversed` : r.keyword;
     if (mode === "yesno") {
       titleEl.textContent = `✦ ${r.answer.toUpperCase()} ✦`;
-      rowsEl.replaceChildren(...[row("", r.yesNo), row(kw, r.message), row("Energy", r.energy), row("Advice", r.advice)].filter(Boolean));
+      rowsEl.replaceChildren(...[row("", r.yesNo), row("Energy", r.energy), row("Advice", r.advice)].filter(Boolean));
       againBtn.textContent = "Ask another question";
     } else {
       titleEl.textContent = r.reversed ? `${r.keyword} card (reversed)` : `${r.keyword} card`;
