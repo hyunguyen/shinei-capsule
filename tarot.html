@@ -13,8 +13,8 @@
       if (ios) document.querySelector('meta[name="viewport"]').setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1");
     })();
   </script>
-  <title>Yes / No Tarot Reading · ShinEi’s Capsule</title>
-  <meta name="description" content="Think of a question, pick a card and let a crown cap from ShinEi’s collection answer Yes or No.">
+  <title>Pop a cap · ShinEi’s Capsule</title>
+  <meta name="description" content="Pick a crown cap from ShinEi’s collection: ask it a yes-or-no question, or let it leave you a little note.">
   <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="assets/logo.png" sizes="any" type="image/png">
   <!-- Home-screen icons: iOS reads apple-touch-icon (opaque, it masks the corners itself); Android reads the manifest -->
@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261212a">
-  <link rel="stylesheet" href="tarot.css?v=20261214b">
+  <link rel="stylesheet" href="tarot.css?v=20261214c">
 </head>
 <body>
   <header class="nav">
@@ -36,7 +36,7 @@
         <a class="nav-item" id="nav-analytics" href="#">Analytics</a>
         <a class="nav-item" id="nav-story" href="#">My story</a>
         <a class="nav-item" id="nav-contact" href="#contact">Contact</a>
-        <a class="nav-item is-active" href="tarot.html" aria-current="page">Tarot reading</a>
+        <a class="nav-item is-active" href="tarot.html" aria-current="page">Pop a cap</a>
       </nav>
       <button class="btn-icon nav__menu" id="menu-open" type="button" aria-label="Open menu" aria-haspopup="dialog">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 17C20.5523 17 21 17.4477 21 18C21 18.5523 20.5523 19 20 19H4C3.44772 19 3 18.5523 3 18C3 17.4477 3.44772 17 4 17H20ZM20 11C20.5523 11 21 11.4477 21 12C21 12.5523 20.5523 13 20 13H4C3.44772 13 3 12.5523 3 12C3 11.4477 3.44772 11 4 11H20ZM20 5C20.5523 5 21 5.44772 21 6C21 6.55228 20.5523 7 20 7H4C3.44772 7 3 6.55228 3 6C3 5.44772 3.44772 5 4 5H20Z"/></svg>
@@ -49,15 +49,15 @@
     <section class="tarot-pick" id="pick">
       <div class="wrap tarot-pick__inner">
         <div class="tarot-intro" id="intro">
-          <h1 class="tarot-logo"><img src="assets/tarot/logo.png" alt="ShinEi’s Capsule: Yes / No Tarot Reading" width="406" height="140"></h1>
+          <h1 class="tarot-logo"><img src="assets/pop/logo.svg" alt="ShinEi’s Capsule: Pop a cap" width="397" height="156"></h1>
+          <div class="pop-tabs" role="tablist" aria-label="Mode">
+            <button class="pop-tab" id="tab-yesno" type="button" role="tab" aria-selected="true" aria-controls="deck" data-mode="yesno"><svg class="pop-tab__check" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M22.5088 6.17578C22.9644 5.72037 23.7027 5.72024 24.1582 6.17578C24.6137 6.63133 24.6136 7.36958 24.1582 7.8252L11.3252 20.6592C10.8696 21.1148 10.1304 21.1147 9.6748 20.6592L3.8418 14.8252C3.3863 14.3696 3.38622 13.6314 3.8418 13.1758C4.29737 12.7202 5.0356 12.7203 5.49121 13.1758L10.5 18.1846L22.5088 6.17578Z"/></svg><svg class="pop-tab__icon" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M7.13867 3.40332C9.38583 1.76601 12.1441 0.985054 14.916 1.20117C17.688 1.41743 20.2926 2.61606 22.2588 4.58203C24.225 6.54822 25.4244 9.15359 25.6406 11.9258C25.8567 14.6975 25.0756 17.4551 23.4385 19.7021C21.801 21.9495 19.4141 23.539 16.709 24.1826C14.168 24.787 11.5032 24.5191 9.13867 23.4326L2.70801 25.6133C2.28759 25.7557 1.82272 25.6468 1.50879 25.333C1.19483 25.019 1.08597 24.5533 1.22852 24.1328L3.4082 17.7021C2.32216 15.3378 2.05476 12.6724 2.65918 10.1318C3.30277 7.42694 4.89155 5.04074 7.13867 3.40332ZM14.7354 3.52734C12.5177 3.35439 10.3105 3.97922 8.5127 5.28906C6.71508 6.59898 5.44358 8.50803 4.92871 10.6719C4.44609 12.7006 4.65861 14.8289 5.52344 16.7178L5.70508 17.0918L5.75391 17.1992C5.85366 17.454 5.86006 17.7375 5.77148 17.999L4.19727 22.6426L8.84277 21.0693C9.10416 20.9809 9.38793 20.9882 9.64258 21.0879L9.74902 21.1367L10.124 21.3184C12.0127 22.1831 14.1404 22.3956 16.1689 21.9131C18.333 21.3982 20.2428 20.126 21.5527 18.3281C22.8625 16.5304 23.4874 14.324 23.3145 12.1064C23.1414 9.88881 22.1822 7.80533 20.6094 6.23242C19.0365 4.65959 16.9529 3.70045 14.7354 3.52734ZM14.0117 17.5078C14.6559 17.508 15.1777 18.0306 15.1777 18.6748C15.1777 19.319 14.6559 19.8416 14.0117 19.8418H14C13.3557 19.8418 12.833 19.3191 12.833 18.6748C12.833 18.0305 13.3557 17.5078 14 17.5078H14.0117ZM11.543 6.47949C12.493 5.92136 13.6103 5.71705 14.6963 5.90332C15.7823 6.08972 16.7679 6.65506 17.4775 7.49805C18.1865 8.34053 18.5744 9.40673 18.5732 10.5078L18.5586 10.8359C18.4096 12.4392 17.19 13.5126 16.3037 14.1035C15.7957 14.4422 15.296 14.6918 14.9277 14.8555C14.7422 14.9379 14.5853 15.001 14.4727 15.0439C14.4164 15.0654 14.3702 15.0819 14.3369 15.0938C14.3204 15.0996 14.3061 15.1039 14.2959 15.1074C14.2912 15.109 14.2875 15.1112 14.2842 15.1123C14.2825 15.1129 14.2806 15.1138 14.2793 15.1143H14.2773C14.277 15.1144 14.2752 15.1146 13.9062 14.0078L14.2754 15.1152C13.6643 15.3187 13.0046 14.988 12.8008 14.377C12.5972 13.7659 12.9263 13.1054 13.5371 12.9014L13.5557 12.8945C13.5737 12.8881 13.6038 12.8781 13.6426 12.8633C13.7212 12.8333 13.8376 12.7857 13.9795 12.7227C14.2674 12.5947 14.6431 12.4066 15.0098 12.1621C15.8141 11.6258 16.2402 11.0551 16.2402 10.5078V10.5068L16.2305 10.3008C16.189 9.82407 16.0025 9.36969 15.6924 9.00098C15.3375 8.57942 14.8439 8.29628 14.3008 8.20312C13.7578 8.11012 13.1986 8.21209 12.7236 8.49121C12.2489 8.7704 11.8879 9.209 11.7051 9.72852C11.4912 10.3361 10.8254 10.6559 10.2178 10.4424C9.61029 10.2284 9.29022 9.56174 9.50391 8.9541C9.86964 7.91455 10.5929 7.03786 11.543 6.47949Z"/></svg><span>Decision helper</span></button>
+            <button class="pop-tab" id="tab-random" type="button" role="tab" aria-selected="false" aria-controls="deck" data-mode="random"><svg class="pop-tab__check" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M22.5088 6.17578C22.9644 5.72037 23.7027 5.72024 24.1582 6.17578C24.6137 6.63133 24.6136 7.36958 24.1582 7.8252L11.3252 20.6592C10.8696 21.1148 10.1304 21.1147 9.6748 20.6592L3.8418 14.8252C3.3863 14.3696 3.38622 13.6314 3.8418 13.1758C4.29737 12.7202 5.0356 12.7203 5.49121 13.1758L10.5 18.1846L22.5088 6.17578Z"/></svg><svg class="pop-tab__icon" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M14 10.4941C15.9328 10.4941 17.4997 12.0614 17.5 13.9941V23.3281C17.4998 25.261 15.9329 26.8281 14 26.8281H4.66699C2.7341 26.8281 1.16717 25.261 1.16699 23.3281V13.9941C1.16732 12.0614 2.7342 10.4941 4.66699 10.4941H14ZM4.66699 12.8281C4.02286 12.8281 3.50033 13.3501 3.5 13.9941V23.3281C3.50018 23.9723 4.02277 24.4941 4.66699 24.4941H14C14.6442 24.4941 15.1668 23.9723 15.167 23.3281V13.9941C15.1667 13.3501 14.6441 12.8281 14 12.8281H4.66699ZM7.01172 19.8281C7.6557 19.8283 8.1774 20.3502 8.17773 20.9941C8.17773 21.6384 7.6559 22.161 7.01172 22.1611H7C6.35567 22.1611 5.83301 21.6385 5.83301 20.9941C5.83334 20.3501 6.35587 19.8281 7 19.8281H7.01172ZM11.6777 15.1611C12.322 15.1611 12.8446 15.6839 12.8447 16.3281C12.8446 16.9723 12.322 17.4941 11.6777 17.4941H11.667C11.0228 17.4941 10.5002 16.9723 10.5 16.3281C10.5002 15.6839 11.0228 15.1611 11.667 15.1611H11.6777ZM17.4062 1.16602C18.2242 1.16602 19.0175 1.43046 19.668 1.91602L19.9385 2.13867L19.9746 2.17285L25.8076 7.91309C25.8241 7.92928 25.841 7.94672 25.8564 7.96387C26.4821 8.65805 26.8289 9.55959 26.8291 10.4941C26.8291 11.429 26.4824 12.332 25.8564 13.0264L25.8145 13.0693L21.7314 17.1523C21.2758 17.608 20.5376 17.608 20.082 17.1523C19.6266 16.6967 19.6265 15.9585 20.082 15.5029L24.1387 11.4443C24.3681 11.1811 24.4951 10.8438 24.4951 10.4941C24.495 10.143 24.3671 9.80461 24.1357 9.54102L18.375 3.87109L18.2725 3.78613C18.0235 3.60021 17.7194 3.49902 17.4062 3.49902C17.0515 3.49913 16.7101 3.63042 16.4453 3.86621L12.4912 7.81934C12.0356 8.27479 11.2974 8.27489 10.8418 7.81934C10.3864 7.36377 10.3864 6.62549 10.8418 6.16992L14.832 2.17969L14.875 2.13867C15.5693 1.51264 16.4714 1.16612 17.4062 1.16602ZM21.0117 9.32812C21.6557 9.3283 22.1774 9.8502 22.1777 10.4941C22.1777 11.1384 21.6559 11.661 21.0117 11.6611H21C20.3557 11.6611 19.833 11.1385 19.833 10.4941C19.8333 9.85009 20.3559 9.32812 21 9.32812H21.0117ZM17.5117 5.82812C18.1557 5.8283 18.6774 6.3502 18.6777 6.99414C18.6777 7.63836 18.1559 8.16096 17.5117 8.16113H17.5C16.8557 8.16113 16.333 7.63847 16.333 6.99414C16.3333 6.35009 16.8559 5.82812 17.5 5.82812H17.5117Z"/></svg><span>Random message</span></button>
+          </div>
           <div class="tarot-copy">
-            <h2 class="tarot-copy__title">Have a question on your mind?</h2>
-            <p class="tarot-copy__text">Think of a question you'd like answered, focus on it, then pick a card to reveal your Yes or No (or Maybe?!).</p>
-            <div class="text-divider"><span>No question in mind?</span></div>
-            <button class="btn-secondary btn-dice" id="random" type="button">
-              <img src="assets/tarot/dice.png" alt="" width="24" height="24">
-              Get a random message
-            </button>
+            <h2 class="tarot-copy__title" id="guide-title">Stuck on a decision?</h2>
+            <p class="tarot-copy__text" id="guide-text">Think of a question that needs a yes or no. Pick a cap and see what it says.</p>
+            <img class="tarot-copy__doodle" src="assets/pop/doodle.svg" alt="" width="39" height="33">
           </div>
         </div>
         <div class="deck" id="deck" role="group" aria-label="Pick a card">
@@ -113,7 +113,7 @@
         <a class="nav-item" id="menu-analytics" href="#">Analytics</a>
         <a class="nav-item" id="menu-story" href="#">My story</a>
         <a class="nav-item" id="menu-contact" href="#contact">Contact</a>
-        <a class="nav-item is-active" href="tarot.html" aria-current="page">Tarot reading</a>
+        <a class="nav-item is-active" href="tarot.html" aria-current="page">Pop a cap</a>
       </nav>
       <button class="menu__close" type="button" data-close>Close</button>
     </div>
@@ -123,6 +123,6 @@
   <script src="data/snapshot.js?v=1796022404"></script>
   <script src="data/messages.js?v=1796984658"></script>
   <script src="data/readings.js?v=1797073726"></script>
-  <script src="tarot.js?v=20261214a"></script>
+  <script src="tarot.js?v=20261214c"></script>
 </body>
 </html>

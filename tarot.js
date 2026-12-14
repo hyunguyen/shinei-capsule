@@ -201,7 +201,7 @@
   const isMobile = () => matchMedia("(max-width: 767px)").matches;
 
   const cards = Array.from({ length: 5 }, (_, i) =>
-    el("button", { class: "tcard", type: "button", style: `--i:${i}`, "aria-label": `Pick card ${i + 1} of 5`, onclick: (e) => draw(e.currentTarget, "yesno") },
+    el("button", { class: "tcard", type: "button", style: `--i:${i}`, "aria-label": `Pick card ${i + 1} of 5`, onclick: (e) => draw(e.currentTarget, mode) },
       el("img", { src: "assets/tarot/card-back.png", alt: "", width: 244, height: 364, draggable: "false" })));
   track.replaceChildren(...cards);
 
@@ -210,15 +210,22 @@
     const c = cards[2];
     track.scrollLeft = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
   }
-  // On phones the random message uses the card in the middle of the carousel.
-  function middleCard() {
-    if (!isMobile()) return cards[2];
-    const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
-    return cards.reduce((a, b) => {
-      const d = (c) => Math.abs(c.getBoundingClientRect().left + c.offsetWidth / 2 - mid);
-      return d(b) < d(a) ? b : a;
-    });
+  // Two modes, picked with the tabs above the deck; the URL hash keeps the
+  // choice, so tarot.html#message opens straight on the random message.
+  const GUIDE = {
+    yesno: ["Stuck on a decision?", "Think of a question that needs a yes or no. Pick a cap and see what it says."],
+    random: ["Every cap is hiding a little note", "Pick a card, and let it tell you something you need to hear."],
+  };
+  const tabs = Array.from(document.querySelectorAll(".pop-tab"));
+  let mode = location.hash === "#message" ? "random" : "yesno";
+  function setMode(next, { push = false } = {}) {
+    mode = next;
+    for (const t of tabs) t.setAttribute("aria-selected", String(t.dataset.mode === mode));
+    [$("#guide-title").textContent, $("#guide-text").textContent] = GUIDE[mode];
+    if (push) history.replaceState(null, "", mode === "random" ? "#message" : location.pathname + location.search);
   }
+  for (const t of tabs) t.addEventListener("click", () => { if (!busy) setMode(t.dataset.mode, { push: true }); });
+  setMode(mode);
 
   function lockScroll() {
     if (document.body.classList.contains("is-locked")) return;
@@ -394,7 +401,6 @@
     busy = false;
   }
 
-  $("#random").addEventListener("click", () => draw(middleCard(), "random"));
   againBtn.addEventListener("click", backToDeck);
 
   // ------------------------------------------------------------------

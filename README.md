@@ -10,7 +10,7 @@ Trang web bộ sưu tập nắp chai, dựng theo bản Figma handoff. Dữ li�
 | `styles.css` | Toàn bộ giao diện, token màu/font lấy từ Figma; 3 breakpoint ≥1280 / 768–1279 / <768 |
 | `app.js` | Đọc sheet, tìm kiếm, bộ lọc, phân trang, popup chi tiết |
 | `config.js` | **File duy nhất bạn cần sửa**: ID sheet, tên cột, ngày bắt đầu sưu tầm, link liên hệ |
-| `tarot.html`, `tarot.css`, `tarot.js` | Trang *Yes / No Tarot Reading*: chọn bài, rút nắp, animation lật bài, trang kết quả |
+| `tarot.html`, `tarot.css`, `tarot.js` | Trang *Pop a cap* (2 tab: Decision helper, Random message): chọn bài, rút nắp, animation lật bài, trang kết quả |
 | `data/snapshot.js` | Dữ liệu nắp đồng bộ từ sheet (đừng sửa tay) |
 | `data/messages.js` | Lời đọc Tarot theo tag, đồng bộ từ tab `Cap messages` (đừng sửa tay) |
 | `data/readings.js` | Lời đọc Tarot riêng cho từng nắp, đồng bộ từ tab `Cap readings` (đừng sửa tay) |
