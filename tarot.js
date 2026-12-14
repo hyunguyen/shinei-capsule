@@ -209,6 +209,7 @@
     if (!isMobile()) return;
     const c = cards[2];
     track.scrollLeft = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
+    tiltDeck();
   }
   // Two modes, picked with the tabs above the deck; the URL hash keeps the
   // choice, so pop-a-cap.html#message opens straight on the random message.
@@ -226,6 +227,29 @@
   }
   for (const t of tabs) t.addEventListener("click", () => { if (!busy) setMode(t.dataset.mode, { push: true }); });
   setMode(mode);
+
+  // On phones the card in the middle of the carousel stands upright and the
+  // others lean away from it, more the further out they are (6° a card, up
+  // to 12°), and sit a little lower, following the scroll as it moves.
+  // On wider screens the fixed fan from the stylesheet applies.
+  let tiltFrame = 0;
+  function tiltDeck() {
+    tiltFrame = 0;
+    if (!isMobile()) {
+      for (const c of cards) c.style.removeProperty("--r"), c.style.removeProperty("--y");
+      return;
+    }
+    const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
+    for (const c of cards) {
+      const r = c.getBoundingClientRect();
+      const d = Math.max(-2, Math.min(2, (r.left + r.width / 2 - mid) / (c.offsetWidth + 24)));
+      c.style.setProperty("--r", `${(d * 6).toFixed(2)}deg`);
+      c.style.setProperty("--y", `${(d * d * 8).toFixed(1)}px`);
+    }
+  }
+  const queueTilt = () => { if (!tiltFrame) tiltFrame = requestAnimationFrame(tiltDeck); };
+  track.addEventListener("scroll", queueTilt, { passive: true });
+  addEventListener("resize", queueTilt);
 
   function lockScroll() {
     if (document.body.classList.contains("is-locked")) return;

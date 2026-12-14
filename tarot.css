@@ -408,8 +408,8 @@
   .tarot-copy__title { font-size: 20px; line-height: 24px; }
   .tarot-copy__text { font-size: 16px; line-height: 24px; }
 
-  /* Swipeable carousel, edge to edge, the middle card centred; the cards
-     keep the fan's tilt. The track scrolls sideways, which would also clip
+  /* Swipeable carousel, edge to edge, the middle card centred and upright,
+     the others leaning away from it. The track scrolls sideways, which would also clip
      the tilted cards top and bottom, so it gets room below that the
      negative margin hands back. */
   .deck { width: auto; margin: 0 -24px; align-self: stretch; padding: 0; }
@@ -427,7 +427,8 @@
     overscroll-behavior-x: contain;
   }
   .deck__track::-webkit-scrollbar { display: none; }
-  .tcard { scroll-snap-align: center; }
+  /* The tilt follows the scroll (set from tarot.js), so it eases quickly. */
+  .tcard { scroll-snap-align: center; transition: transform 0.12s linear, filter 0.3s ease; }
   .tcard + .tcard { margin-left: 0; }
   .tcard:focus-visible { transform: translateY(var(--y)) rotate(var(--r)); outline-offset: -4px; }
 
