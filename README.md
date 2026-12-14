@@ -10,7 +10,7 @@ Trang web bộ sưu tập nắp chai, dựng theo bản Figma handoff. Dữ li�
 | `styles.css` | Toàn bộ giao diện, token màu/font lấy từ Figma; 3 breakpoint ≥1280 / 768–1279 / <768 |
 | `app.js` | Đọc sheet, tìm kiếm, bộ lọc, phân trang, popup chi tiết |
 | `config.js` | **File duy nhất bạn cần sửa**: ID sheet, tên cột, ngày bắt đầu sưu tầm, link liên hệ |
-| `tarot.html`, `tarot.css`, `tarot.js` | Trang *Pop a cap* (2 tab: Decision helper, Random message): chọn bài, rút nắp, animation lật bài, trang kết quả |
+| `pop-a-cap.html`, `tarot.css`, `tarot.js` (`tarot.html` chỉ chuyển hướng sang trang mới) | Trang *Pop a cap* (2 tab: Decision helper, Random message): chọn bài, rút nắp, animation lật bài, trang kết quả |
 | `data/snapshot.js` | Dữ liệu nắp đồng bộ từ sheet (đừng sửa tay) |
 | `data/messages.js` | Lời đọc Tarot theo tag, đồng bộ từ tab `Cap messages` (đừng sửa tay) |
 | `data/readings.js` | Lời đọc Tarot riêng cho từng nắp, đồng bộ từ tab `Cap readings` (đừng sửa tay) |
@@ -23,7 +23,7 @@ Sheet **không cần chia sẻ**. Sau khi sửa sheet, nhờ Claude (đã kết 
 
 1. Đọc `'Cap listing'!A1:Z`, `'Country'!A1:Z`, `'Cap messages'!A1:Z` và `'Cap readings'!A1:N` qua connector, lưu thành 4 file JSON.
 2. Thêm nắp mới vào tab `Cap readings`: `python3 scripts/build_data.py --missing cap.json readings.json` in ra các ID có trong Cap listing mà Cap readings chưa có; nối chúng (dạng giá trị, không phải công thức) xuống cuối cột A của `Cap readings`. Không bao giờ sửa tab Cap listing.
-3. Chạy `python3 scripts/build_data.py cap.json country.json messages.json readings.json`: ghi lại `data/snapshot.js`, `data/messages.js`, `data/readings.js` và đổi số phiên bản của chúng trong `index.html` / `tarot.html`. Chỉ sửa lời đọc thì chạy `--messages messages.json` hoặc `--readings readings.json`.
+3. Chạy `python3 scripts/build_data.py cap.json country.json messages.json readings.json`: ghi lại `data/snapshot.js`, `data/messages.js`, `data/readings.js` và đổi số phiên bản của chúng trong `index.html` / `pop-a-cap.html`. Chỉ sửa lời đọc thì chạy `--messages messages.json` hoặc `--readings readings.json`.
 4. Commit và push; GitHub Pages cập nhật sau khoảng 1 phút.
 
 Muốn đọc sheet trực tiếp thay vào đó: điền `sheetId` trong `config.js` và chia sẻ sheet ở chế độ "Bất kỳ ai có đường liên kết → Người xem".

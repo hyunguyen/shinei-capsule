@@ -12,7 +12,7 @@ e.g. what the Google Sheets connector's get_values returns for
 'Cap listing'!A1:Z, 'Country'!A1:Z and 'Cap messages'!A1:Z. Blank leading
 columns/rows are fine: the page finds the header row by its "ID" cell
 ("Tag" for Cap messages). Cap messages go to data/messages.js, used by the
-tarot page (tarot.html). Cap readings ('Cap readings'!A1:N, one row per
+tarot page (pop-a-cap.html). Cap readings ('Cap readings'!A1:N, one row per
 cap ID) go to data/readings.js; only rows with something written are kept.
 
 --missing prints, as a JSON "values" body, the IDs that are in Cap listing
@@ -59,7 +59,7 @@ def build_messages(path):
         f"window.CAP_MESSAGES = {json.dumps({'header': header, 'rows': msgs}, ensure_ascii=False)};\n",
         encoding="utf-8",
     )
-    bump("tarot.html", "messages")
+    bump("pop-a-cap.html", "messages")
     print(f"{len(msgs)} tag messages -> {out.relative_to(ROOT)}")
 
 
@@ -96,7 +96,7 @@ def build_readings(path):
         f"window.CAP_READINGS = {json.dumps({'header': ['ID', *READING_COLS], 'rows': out_rows}, ensure_ascii=False)};\n",
         encoding="utf-8",
     )
-    bump("tarot.html", "readings")
+    bump("pop-a-cap.html", "readings")
     print(f"{len(out_rows)} cap readings -> {out.relative_to(ROOT)}")
 
 
@@ -142,7 +142,7 @@ def main(cap_path, country_path):
     )
 
     bump("index.html", "snapshot")
-    bump("tarot.html", "snapshot")
+    bump("pop-a-cap.html", "snapshot")
 
     print(f"{len(caps)} caps, {len(codes)} country codes -> {out.relative_to(ROOT)}")
 

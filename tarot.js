@@ -211,7 +211,7 @@
     track.scrollLeft = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
   }
   // Two modes, picked with the tabs above the deck; the URL hash keeps the
-  // choice, so tarot.html#message opens straight on the random message.
+  // choice, so pop-a-cap.html#message opens straight on the random message.
   const GUIDE = {
     yesno: ["Stuck on a decision?", "Think of a question that needs a yes or no. Pick a cap and see what it says."],
     random: ["Every cap is hiding a little note", "Pick a card, and let it tell you something you need to hear."],
