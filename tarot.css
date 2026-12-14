@@ -72,6 +72,21 @@
 .deck__burst { position: absolute; top: 0; width: 32px; height: 27px; pointer-events: none; }
 .deck__burst--l { left: 0; }
 .deck__burst--r { right: 0; }
+/* The bursts pop in with a bounce when a deck is dealt, and shrink away
+   (with a tiny swell first) when the tabs swap the deck. */
+.deck__burst--l { --s: 1; transform-origin: 100% 100%; }
+.deck__burst--r { --s: -1; transform-origin: 0 100%; }
+@keyframes burst-pop {
+  0%   { opacity: 0; transform: scale(0) rotate(calc(var(--s) * -25deg)); }
+  50%  { opacity: 1; transform: scale(1.35) rotate(calc(var(--s) * 8deg)); }
+  72%  { transform: scale(0.88) rotate(calc(var(--s) * -4deg)); }
+  88%  { transform: scale(1.06) rotate(calc(var(--s) * 1deg)); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes burst-hide { to { opacity: 0; transform: scale(0) rotate(calc(var(--s) * -15deg)); } }
+.deck__burst.is-popping { animation: burst-pop 0.7s ease-out 0.3s both; }
+.deck__burst--r.is-popping { animation-delay: 0.4s; }
+.deck__burst.is-hiding { animation: burst-hide 0.3s cubic-bezier(0.5, -0.8, 0.7, 0.6) both; }
 .deck__track { display: flex; justify-content: center; }
 
 .tcard {
@@ -462,6 +477,8 @@
   .tcard, .tcard.is-dropping, .tarot-intro, .tfront__cap { transition: opacity 0.15s linear; }
   .tcard:hover, .tcard:focus-visible, .tcard:active, .tcard.is-dropping { transform: translateY(var(--y)) rotate(var(--r)); }
   .is-picking .tarot-intro { transform: none; }
+  .deck__burst.is-popping, .deck__burst.is-hiding { animation: fade-in 0.2s linear both; }
+  .deck__burst.is-hiding { animation-direction: reverse; }
   .tcard.is-dealing, .deck__track.is-reshuffling .tcard.is-dealing, .tarot-intro.is-entering, .tarot-copy.is-swapping > * { animation: fade-in 0.2s linear both; }
   .reading.is-in .reading__text > * { transform: none; transition: opacity 0.2s linear; }
   .reading__text > * { transform: none; }

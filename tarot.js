@@ -239,12 +239,14 @@
       copy.classList.remove("is-swapping");
       copy.classList.add("is-leaving");
       for (const c of cards) c.classList.remove("is-dealing"), c.classList.add("is-leaving");
+      for (const b of bursts) b.classList.remove("is-popping"), b.classList.add("is-hiding");
       await wait(620);
     }
     setMode(next, { push: true });
     copy.classList.remove("is-leaving");
     replay(copy, "is-swapping");
     centreDeck();
+    popBursts();
     track.classList.add("is-reshuffling");
     for (const c of cards) {
       c.classList.remove("is-leaving");
@@ -429,7 +431,18 @@
 
   // The intro floats in and the cards are dealt from below, one after
   // another: on arriving at the page and on coming back from a result.
+  const bursts = Array.from(document.querySelectorAll(".deck__burst"));
+  for (const b of bursts) b.addEventListener("animationend", () => b.classList.remove("is-popping"));
+  function popBursts() {
+    for (const b of bursts) {
+      b.classList.remove("is-hiding", "is-popping");
+      void b.offsetWidth;
+      b.classList.add("is-popping");
+    }
+  }
+
   function dealIn() {
+    popBursts();
     intro.classList.add("is-entering");
     intro.addEventListener("animationend", () => intro.classList.remove("is-entering"), { once: true });
     for (const c of cards) {
