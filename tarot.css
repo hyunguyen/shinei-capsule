@@ -290,7 +290,7 @@
 .reading__title { margin: 0; font: 700 32px/38px var(--font-display); outline: none; text-wrap: balance; }
 .reading__lead { margin: 12px 0 0; }
 /* Labelled lines sit together in one bordered box. */
-.reading__box { margin-top: 12px; padding: 0 12px; background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 12px; }
+.reading__box { margin-top: 24px; padding: 0 12px; background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 12px; }
 .reading__row { padding: 12px 0; }
 .reading__row + .reading__row { border-top: 1px solid var(--outline-variant); }
 .reading__row b { font-weight: 600; }
