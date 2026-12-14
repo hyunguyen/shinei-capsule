@@ -419,8 +419,9 @@
   .deck__track {
     justify-content: flex-start;
     gap: 24px;
-    margin: -4px 0 -56px;
-    padding: 4px calc(50% - 120px) 56px;
+    /* Room above the cards so a pressed (lifted) card isn't clipped. */
+    margin: -24px 0 -56px;
+    padding: 24px calc(50% - 120px) 56px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
