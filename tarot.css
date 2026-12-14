@@ -400,7 +400,7 @@
    Mobile • < 768px
    ===================================================================== */
 @media (max-width: 767px) {
-  .tarot-pick__inner { padding: 24px; }
+  .tarot-pick__inner { padding: 24px; gap: 24px; }
   .tarot-intro { gap: 24px; }
   .tarot-logo img { width: 255px; height: 100px; }
   .pop-tab { padding: 7px; border-radius: 8px; font-size: 14px; line-height: 20px; }
