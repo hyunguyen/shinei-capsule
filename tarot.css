@@ -288,7 +288,11 @@
 .reading__text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
 .reading__head { align-self: stretch; }
 .reading__title { margin: 0; font: 700 32px/38px var(--font-display); outline: none; text-wrap: balance; }
-.reading__row { padding: 12px 0; border-bottom: 1px solid var(--outline-variant); }
+.reading__lead { margin: 12px 0 0; }
+/* Labelled lines sit together in one bordered box. */
+.reading__box { margin-top: 12px; padding: 0 12px; background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 12px; }
+.reading__row { padding: 12px 0; }
+.reading__row + .reading__row { border-top: 1px solid var(--outline-variant); }
 .reading__row b { font-weight: 600; }
 .reading__text .btn-secondary { align-self: flex-start; }
 
@@ -426,7 +430,7 @@
   .reading__text { align-self: stretch; align-items: center; }
   /* Title and the first line centred; label rows stay left-aligned. */
   .reading__head { text-align: center; }
-  .reading__row:not(.reading__row--lead) { text-align: left; }
+  .reading__box { text-align: left; }
   .reading__text .btn-secondary { align-self: center; }
 }
 

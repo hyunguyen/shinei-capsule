@@ -242,14 +242,22 @@
   }
 
   function fillResult(r, mode) {
-    const row = (label, text) => text ? el("div", { class: label ? "reading__row" : "reading__row reading__row--lead" }, label ? [el("b", { text: label + ": " }), text] : text) : null;
+    const row = (label, text) => text ? el("div", { class: "reading__row" }, [el("b", { text: label + ": " }), text]) : null;
+    const fill = (lead, rows) => {
+      const box = rows.filter(Boolean);
+      rowsEl.replaceChildren(...[
+        lead ? el("p", { class: "reading__lead", text: lead }) : null,
+        box.length ? el("div", { class: "reading__box" }, box) : null,
+      ].filter(Boolean));
+    };
+    const card = r.reversed ? `${r.keyword} (reversed)` : r.keyword;
     if (mode === "yesno") {
       titleEl.textContent = `✦ ${r.answer.toUpperCase()} ✦`;
-      rowsEl.replaceChildren(...[row("", r.yesNo), row("Energy", r.energy), row("Advice", r.advice)].filter(Boolean));
+      fill(r.yesNo, [row("Card", card), row("Energy", r.energy), row("Advice", r.advice)]);
       againBtn.textContent = "Ask another question";
     } else {
       titleEl.textContent = r.reversed ? `${r.keyword} card (reversed)` : `${r.keyword} card`;
-      rowsEl.replaceChildren(...[row("", r.message), row("Energy", r.energy), row("Advice", r.advice)].filter(Boolean));
+      fill(r.message, [row("Energy", r.energy), row("Advice", r.advice)]);
       againBtn.textContent = "Go back";
     }
   }
