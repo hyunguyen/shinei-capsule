@@ -19,7 +19,7 @@
   const PLACEHOLDER = "assets/cap-placeholder.png";
   const REVERSED_CHANCE = 0.3;
   const COLORS = ["blue", "red", "purple", "green", "yellow", "orange", "lime", "gray"];
-  const artUrl = (color) => `assets/tarot/art-${color}.png`;
+  const artUrl = (color) => `assets/tarot/art-${color}.png?v=3`;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   const $ = (sel, root = document) => root.querySelector(sel);
