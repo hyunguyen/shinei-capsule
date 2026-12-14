@@ -22,7 +22,7 @@
   width: 100%;
 }
 .tarot-logo { margin: 0; }
-.tarot-logo img { display: block; width: 397px; height: auto; }
+.tarot-logo img { display: block; width: 320px; height: 125px; }
 
 /* Mode tabs: filter chips, the selected one shows a check instead of its icon. */
 .pop-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
@@ -402,7 +402,7 @@
 @media (max-width: 767px) {
   .tarot-pick__inner { padding: 24px; }
   .tarot-intro { gap: 24px; }
-  .tarot-logo img { width: 255px; }
+  .tarot-logo img { width: 255px; height: 100px; }
   .pop-tab { padding: 7px; border-radius: 8px; font-size: 14px; line-height: 20px; }
   .pop-tab svg { width: 20px; height: 20px; }
   .tarot-copy__title { font-size: 20px; line-height: 24px; }
