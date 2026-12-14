@@ -30,16 +30,16 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 11px;
+  padding: 9px;
   background: var(--surface);
   border: 1px solid var(--outline);
-  border-radius: 16px;
+  border-radius: 12px;
   color: var(--on-surface);
-  font: 500 18px/28px var(--font-body);
+  font: 500 16px/24px var(--font-body);
   cursor: pointer;
 }
 .pop-tab > span { padding: 0 4px; }
-.pop-tab svg { width: 28px; height: 28px; flex: none; }
+.pop-tab svg { width: 24px; height: 24px; flex: none; }
 .pop-tab__check { display: none; }
 .pop-tab[aria-selected="true"] { background-color: var(--surface-variant); border-color: var(--on-surface); }
 .pop-tab[aria-selected="true"] .pop-tab__check { display: block; }
