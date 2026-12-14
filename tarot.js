@@ -225,7 +225,21 @@
     [$("#guide-title").textContent, $("#guide-text").textContent] = GUIDE[mode];
     if (push) history.replaceState(null, "", mode === "random" ? "#message" : location.pathname + location.search);
   }
-  for (const t of tabs) t.addEventListener("click", () => { if (!busy) setMode(t.dataset.mode, { push: true }); });
+  // Switching tabs re-deals the cards from below and lifts the new guide
+  // text into place.
+  const copy = $(".tarot-copy");
+  const replay = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); };
+  copy.addEventListener("animationend", (e) => { if (e.target === copy.lastElementChild) copy.classList.remove("is-swapping"); });
+  for (const t of tabs) t.addEventListener("click", () => {
+    if (busy || t.dataset.mode === mode) return;
+    setMode(t.dataset.mode, { push: true });
+    replay(copy, "is-swapping");
+    centreDeck();
+    for (const c of cards) {
+      replay(c, "is-dealing");
+      c.addEventListener("animationend", () => c.classList.remove("is-dealing"), { once: true });
+    }
+  });
   setMode(mode);
 
   // On phones the card in the middle of the carousel stands upright and the

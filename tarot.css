@@ -120,6 +120,10 @@
 .tcard.is-dealing { animation: deal-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: calc(var(--i) * 70ms); }
 @keyframes intro-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
 .tarot-intro.is-entering { animation: intro-in 0.4s ease-out both; }
+@keyframes copy-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.tarot-copy.is-swapping > * { animation: copy-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.tarot-copy.is-swapping > :nth-child(2) { animation-delay: 60ms; }
+.tarot-copy.is-swapping > :nth-child(3) { animation-delay: 120ms; }
 
 /* ---------- Card front ----------
    Colour variants from the Figma component: --c border, --l light fill. */
@@ -449,7 +453,7 @@
   .tcard, .tcard.is-dropping, .tarot-intro, .tfront__cap { transition: opacity 0.15s linear; }
   .tcard:hover, .tcard:focus-visible, .tcard:active, .tcard.is-dropping { transform: translateY(var(--y)) rotate(var(--r)); }
   .is-picking .tarot-intro { transform: none; }
-  .tcard.is-dealing, .tarot-intro.is-entering { animation: fade-in 0.2s linear both; }
+  .tcard.is-dealing, .tarot-intro.is-entering, .tarot-copy.is-swapping > * { animation: fade-in 0.2s linear both; }
   .reading.is-in .reading__text > * { transform: none; transition: opacity 0.2s linear; }
   .reading__text > * { transform: none; }
   .stage__rays { animation: none; }
