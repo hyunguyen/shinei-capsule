@@ -225,24 +225,36 @@
     [$("#guide-title").textContent, $("#guide-text").textContent] = GUIDE[mode];
     if (push) history.replaceState(null, "", mode === "random" ? "#message" : location.pathname + location.search);
   }
-  // Switching tabs re-deals the cards from below and lifts the new guide
-  // text into place.
+  // Switching tabs: the old cards fall away and the old guide text lifts
+  // off, then the new text rises into place and a fresh deck is dealt in.
   const copy = $(".tarot-copy");
   const replay = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); };
   copy.addEventListener("animationend", (e) => { if (e.target === copy.lastElementChild) copy.classList.remove("is-swapping"); });
-  for (const t of tabs) t.addEventListener("click", () => {
+  for (const t of tabs) t.addEventListener("click", async () => {
     if (busy || t.dataset.mode === mode) return;
-    setMode(t.dataset.mode, { push: true });
+    busy = true;
+    const next = t.dataset.mode;
+    for (const x of tabs) x.setAttribute("aria-selected", String(x === t));
+    if (!reducedMotion.matches) {
+      copy.classList.remove("is-swapping");
+      copy.classList.add("is-leaving");
+      for (const c of cards) c.classList.remove("is-dealing"), c.classList.add("is-leaving");
+      await wait(620);
+    }
+    setMode(next, { push: true });
+    copy.classList.remove("is-leaving");
     replay(copy, "is-swapping");
     centreDeck();
     track.classList.add("is-reshuffling");
     for (const c of cards) {
+      c.classList.remove("is-leaving");
       replay(c, "is-dealing");
       c.addEventListener("animationend", () => {
         c.classList.remove("is-dealing");
         if (!track.querySelector(".is-dealing")) track.classList.remove("is-reshuffling");
       }, { once: true });
     }
+    busy = false;
   });
   setMode(mode);
 

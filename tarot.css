@@ -118,7 +118,10 @@
   to   { opacity: 1; transform: translateY(var(--y)) rotate(var(--r)); }
 }
 .tcard.is-dealing { animation: deal-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: calc(var(--i) * 70ms); }
-/* Switching tabs deals a little slower. */
+/* Switching tabs: the old deck falls away first… */
+@keyframes deal-out { to { opacity: 0; transform: translateY(calc(var(--y) + 140px)) rotate(calc(var(--r) * 2)); } }
+.tcard.is-leaving { animation: deal-out 0.42s cubic-bezier(0.5, 0, 0.75, 0) both; animation-delay: calc(var(--i) * 50ms); pointer-events: none; }
+/* …then the new one is dealt a little slower than on page load. */
 .deck__track.is-reshuffling .tcard.is-dealing { animation-duration: 0.8s; animation-delay: calc(var(--i) * 110ms); }
 @keyframes intro-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
 .tarot-intro.is-entering { animation: intro-in 0.4s ease-out both; }
@@ -126,6 +129,10 @@
 .tarot-copy.is-swapping > * { animation: copy-in 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .tarot-copy.is-swapping > :nth-child(2) { animation-delay: 100ms; }
 .tarot-copy.is-swapping > :nth-child(3) { animation-delay: 200ms; }
+@keyframes copy-out { to { opacity: 0; transform: translateY(-12px); } }
+.tarot-copy.is-leaving > * { animation: copy-out 0.3s ease-in both; }
+.tarot-copy.is-leaving > :nth-child(2) { animation-delay: 60ms; }
+.tarot-copy.is-leaving > :nth-child(3) { animation-delay: 120ms; }
 
 /* ---------- Card front ----------
    Colour variants from the Figma component: --c border, --l light fill. */
