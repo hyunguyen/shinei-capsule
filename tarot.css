@@ -433,8 +433,8 @@
   .tcard + .tcard { margin-left: 0; }
   .tcard:focus-visible { transform: translateY(var(--y)) rotate(var(--r)); outline-offset: -4px; }
 
-  .tarot-result__inner { align-items: flex-start; padding: 40px 16px; }
-  .reading { flex-direction: column; align-items: center; gap: 32px; }
+  .tarot-result__inner { align-items: flex-start; padding: 24px 16px; }
+  .reading { flex-direction: column; align-items: center; gap: 24px; }
   .reading__text { align-self: stretch; align-items: center; }
   /* Title and the first line centred; label rows stay left-aligned. */
   .reading__head { text-align: center; }
