@@ -235,9 +235,13 @@
     setMode(t.dataset.mode, { push: true });
     replay(copy, "is-swapping");
     centreDeck();
+    track.classList.add("is-reshuffling");
     for (const c of cards) {
       replay(c, "is-dealing");
-      c.addEventListener("animationend", () => c.classList.remove("is-dealing"), { once: true });
+      c.addEventListener("animationend", () => {
+        c.classList.remove("is-dealing");
+        if (!track.querySelector(".is-dealing")) track.classList.remove("is-reshuffling");
+      }, { once: true });
     }
   });
   setMode(mode);
