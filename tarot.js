@@ -210,13 +210,13 @@
     }
 
     // A pitched blip: oscillator through a quick attack and exponential decay.
-    function tone(at, f0, f1, dur, gain, type = "sine") {
+    function tone(at, f0, f1, dur, gain, type = "sine", attack = 0.012) {
       const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type;
       o.frequency.setValueAtTime(f0, t);
       if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.012, dur / 4));
+      g.gain.exponentialRampToValueAtTime(gain, t + Math.min(attack, dur / 4));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g).connect(out);
       o.start(t);
@@ -290,14 +290,16 @@
         for (const n of [src, lfo, hum]) { n.start(t); n.stop(end + 0.05); }
       },
       // Bright arpeggio when the card lands face up.
+      // Kept an octave low, in pure sine tones with a soft attack, so it
+      // rings warm rather than sharp.
       chime(at = 0) {
-        [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
-          tone(at + i * 0.07, f, f, 1.3, 0.13, "triangle");
-          tone(at + i * 0.07, f * 2, f * 2, 0.6, 0.035);
+        [523.25, 659.25, 784, 1046.5].forEach((f, i) => {
+          tone(at + i * 0.08, f, f, 1.4, 0.09, "sine", 0.025);
+          tone(at + i * 0.08, f * 2, f * 2, 0.5, 0.012, "sine", 0.025);
         });
       },
-      // Tiny glint for the twinkling star.
-      twinkle(at = 0) { tone(at, 2637, 2637, 0.35, 0.05); tone(at + 0.05, 3520, 3520, 0.3, 0.035); },
+      // Tiny, soft glint for the twinkling star.
+      twinkle(at = 0) { tone(at, 1568, 1568, 0.4, 0.025, "sine", 0.03); tone(at + 0.06, 2093, 2093, 0.35, 0.015, "sine", 0.03); },
     };
     // Every effect is a no-op until the audio is unlocked (or if reduced
     // motion makes the animations they accompany too short to match).
