@@ -312,12 +312,12 @@
       // rings warm rather than sharp.
       chime(at = 0) {
         [523.25, 659.25, 784, 1046.5].forEach((f, i) => {
-          tone(at + i * 0.08, f, f, 1.4, 0.09, "sine", 0.025);
-          tone(at + i * 0.08, f * 2, f * 2, 0.5, 0.012, "sine", 0.025);
+          tone(at + i * 0.08, f, f, 1.5, 0.16, "sine", 0.02);
+          tone(at + i * 0.08, f * 2, f * 2, 0.6, 0.03, "sine", 0.02);
         });
       },
       // Tiny, soft glint for the twinkling star.
-      twinkle(at = 0) { tone(at, 1568, 1568, 0.4, 0.025, "sine", 0.03); tone(at + 0.06, 2093, 2093, 0.35, 0.015, "sine", 0.03); },
+      twinkle(at = 0) { tone(at, 1568, 1568, 0.45, 0.05, "sine", 0.02); tone(at + 0.06, 2093, 2093, 0.4, 0.03, "sine", 0.02); },
     };
     // Every effect is a no-op until the audio is unlocked (or if reduced
     // motion makes the animations they accompany too short to match).
