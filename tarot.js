@@ -38,6 +38,89 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const key = (s) => String(s || "").trim().toLowerCase();
 
+  // Sound effects, synthesised with Web Audio (no audio files). Browsers only
+  // allow sound after the visitor has interacted with the page, so nothing
+  // plays until the first tap or key press; after that every effect is
+  // scheduled on the audio clock to line up with its animation.
+  const sfx = (() => {
+    let ctx = null, out = null, noise = null;
+    function unlock() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ctx = new AC();
+        out = ctx.createGain();
+        out.gain.value = 0.55;
+        out.connect(ctx.destination);
+        noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === "suspended") ctx.resume();
+    }
+    addEventListener("pointerdown", unlock, { passive: true });
+    addEventListener("keydown", unlock);
+
+    // A pitched blip: oscillator through a quick attack and exponential decay.
+    function tone(at, f0, f1, dur, gain, type = "sine") {
+      const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.012, dur / 4));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(out);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+    // Filtered noise: swishes, shuffles and whooshes. The band sweeps f0 → f1.
+    function hiss(at, dur, gain, f0, f1, q = 1.2, swell = 0.3) {
+      const t = ctx.currentTime + at, src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noise;
+      bp.type = "bandpass";
+      bp.Q.value = q;
+      bp.frequency.setValueAtTime(f0, t);
+      bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + dur * swell);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp).connect(g).connect(out);
+      src.start(t, Math.random() * 0.5);
+      src.stop(t + dur + 0.02);
+    }
+    const ready = () => ctx && ctx.state !== "closed";
+    const api = {
+      // Light click for buttons and tabs.
+      tick(at = 0, soft = false) { tone(at, soft ? 1300 : 1700, soft ? 900 : 1100, 0.035, soft ? 0.06 : 0.12, "triangle"); },
+      // Riffled cards while the old deck leaves.
+      shuffle(at = 0) { for (let i = 0; i < 7; i++) hiss(at + i * 0.055, 0.07, 0.16, 2600, 1800, 1.5, 0.2); },
+      // One card landing on the table.
+      deal(at = 0) { hiss(at, 0.13, 0.2, 900, 3200, 1, 0.35); tone(at + 0.1, 220, 150, 0.05, 0.08); },
+      // The sparkle bursts popping in / shrinking away.
+      pop(at = 0) { tone(at, 280, 950, 0.09, 0.3); tone(at + 0.015, 1900, 2400, 0.04, 0.05, "triangle"); },
+      unpop(at = 0) { tone(at, 820, 260, 0.13, 0.16); },
+      // Air rushing past as the card flies or spins.
+      whoosh(at = 0, dur = 0.6, gain = 0.22, up = true) { hiss(at, dur, gain, up ? 350 : 1800, up ? 1800 : 400, 0.9, 0.55); },
+      // Bright arpeggio when the card lands face up.
+      chime(at = 0) {
+        [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
+          tone(at + i * 0.07, f, f, 1.3, 0.13, "triangle");
+          tone(at + i * 0.07, f * 2, f * 2, 0.6, 0.035);
+        });
+      },
+      // Tiny glint for the twinkling star.
+      twinkle(at = 0) { tone(at, 2637, 2637, 0.35, 0.05); tone(at + 0.05, 3520, 3520, 0.3, 0.035); },
+    };
+    // Every effect is a no-op until the audio is unlocked (or if reduced
+    // motion makes the animations they accompany too short to match).
+    for (const k of Object.keys(api)) {
+      const fn = api[k];
+      api[k] = (...a) => { if (ready()) try { fn(...a); } catch { /* audio is a nicety */ } };
+    }
+    return api;
+  })();
+
   // ------------------------------------------------------------------
   // Data
   // ------------------------------------------------------------------
@@ -209,6 +292,7 @@
     if (!isMobile()) return;
     const c = cards[2];
     track.scrollLeft = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
+    centred = 2;
     tiltDeck();
   }
   // Two modes, picked with the tabs above the deck; the URL hash keeps the
@@ -235,7 +319,10 @@
     busy = true;
     const next = t.dataset.mode;
     for (const x of tabs) x.setAttribute("aria-selected", String(x === t));
+    sfx.tick();
     if (!reducedMotion.matches) {
+      sfx.shuffle(0.04);
+      sfx.unpop(0.05);
       copy.classList.remove("is-swapping");
       copy.classList.add("is-leaving");
       for (const c of cards) c.classList.remove("is-dealing"), c.classList.add("is-leaving");
@@ -247,6 +334,7 @@
     replay(copy, "is-swapping");
     centreDeck();
     popBursts();
+    dealSounds(0.11, 0.42);
     track.classList.add("is-reshuffling");
     for (const c of cards) {
       c.classList.remove("is-leaving");
@@ -264,7 +352,7 @@
   // others lean away from it, more the further out they are (6° a card, up
   // to 12°), and sit a little lower, following the scroll as it moves.
   // On wider screens the fixed fan from the stylesheet applies.
-  let tiltFrame = 0;
+  let tiltFrame = 0, centred = 2;
   function tiltDeck() {
     tiltFrame = 0;
     if (!isMobile()) {
@@ -272,12 +360,17 @@
       return;
     }
     const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
-    for (const c of cards) {
+    cards.forEach((c, i) => {
       const r = c.getBoundingClientRect();
       const d = Math.max(-2, Math.min(2, (r.left + r.width / 2 - mid) / (c.offsetWidth + 24)));
       c.style.setProperty("--r", `${(d * 6).toFixed(2)}deg`);
       c.style.setProperty("--y", `${(d * d * 8).toFixed(1)}px`);
-    }
+      // A soft click each time a new card swipes into the middle.
+      if (Math.abs(d) < 0.5 && i !== centred) {
+        centred = i;
+        sfx.tick(0, true);
+      }
+    });
   }
   const queueTilt = () => { if (!tiltFrame) tiltFrame = requestAnimationFrame(tiltDeck); };
   track.addEventListener("scroll", queueTilt, { passive: true });
@@ -376,6 +469,8 @@
     for (const c of cards) c.classList.add(c === card ? "is-picked" : "is-dropping");
     stage.hidden = false;
     lockScroll();
+    sfx.tick();
+    sfx.whoosh(0, 0.65, 0.22);
     requestAnimationFrame(() => stage.classList.add("is-dark"));
 
     const from = `translate(${rect.left + rect.width / 2 - vx}px, ${rect.top + rect.height / 2 - vy}px) rotate(${angle}deg) scale(1)`;
@@ -401,7 +496,13 @@
       { transform: atCentre },
     ], { duration: 1150, easing: "ease-in-out", fill: "forwards" });
     setTimeout(() => stage.classList.add("is-burst"), 650);
+    // One rush of air per half turn, quickening then easing off.
+    sfx.whoosh(0.02, 0.38, 0.16);
+    sfx.whoosh(0.34, 0.34, 0.2);
+    sfx.whoosh(0.62, 0.5, 0.13, false);
     await spin.finished;
+    sfx.chime();
+    [0.2, 0.85, 1.4].forEach((t) => sfx.twinkle(t + 0.05));
 
     front.classList.add("is-shining");
     fly.classList.add("is-glossy");
@@ -414,6 +515,7 @@
     const t = slot.getBoundingClientRect();
     const to = `translate(${t.left + t.width / 2 - vx}px, ${t.top + t.height / 2 - vy}px) rotate(0deg) scale(1)`;
     stage.classList.add("is-leaving");
+    sfx.whoosh(0, 0.55, 0.12, false);
     await fly.animate([{ transform: atCentre }, { transform: to }],
       { duration: 600, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" }).finished;
 
@@ -441,7 +543,17 @@
     }
   }
 
+  // Sounds for a deck being dealt: one per card on the deal's stagger, then
+  // the two bursts popping.
+  function dealSounds(step, popAt) {
+    if (reducedMotion.matches) return;
+    for (let i = 0; i < cards.length; i++) sfx.deal(i * step + 0.06);
+    sfx.pop(popAt);
+    sfx.pop(popAt + 0.1);
+  }
+
   function dealIn() {
+    dealSounds(0.07, 0.38);
     popBursts();
     intro.classList.add("is-entering");
     intro.addEventListener("animationend", () => intro.classList.remove("is-entering"), { once: true });
@@ -455,6 +567,7 @@
   async function backToDeck() {
     if (busy) return;
     busy = true;
+    sfx.tick();
     reading.classList.add("is-out");
     await wait(reducedMotion.matches ? 0 : 200);
     result.hidden = true;
