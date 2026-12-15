@@ -82,6 +82,56 @@
 .sound-toggle:active { background-image: linear-gradient(rgba(27, 27, 27, 0.24), rgba(27, 27, 27, 0.24)); }
 @media (max-width: 767px) { .sound-toggle { right: 16px; bottom: 16px; width: 44px; height: 44px; } .sound-toggle svg { width: 20px; height: 20px; } }
 
+/* ---- Start screen: choose a mode before the deck appears. ---- */
+.pop-start__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+.pop-start__guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+}
+.pop-start__guide .tarot-copy__title, .pop-start__guide .tarot-copy__text { margin: 0; }
+.pop-options { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-top: 12px; }
+/* Option cards behave like the mode chips: the same hover and press
+   overlays on a white card with a light outline. */
+.pop-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 15px;  /* + 1px border = Figma's 12/16 inset */
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  color: var(--on-surface);
+  font: 400 16px/24px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.pop-option__text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; padding: 0 4px; }
+.pop-option__label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.pop-option__label svg, .pop-option__chevron { flex: none; width: 24px; height: 24px; }
+.pop-option__desc { color: var(--on-surface-variant); }
+@media (hover: hover) { .pop-option:hover { background-image: linear-gradient(rgba(27, 27, 27, 0.12), rgba(27, 27, 27, 0.12)); } }
+.pop-option:active { background-image: linear-gradient(rgba(27, 27, 27, 0.24), rgba(27, 27, 27, 0.24)); }
+/* Entering and leaving the start screen. */
+@keyframes start-out { to { opacity: 0; transform: translateY(-16px); } }
+.pop-start.is-entering .pop-start__inner > *, .pop-start.is-entering .pop-option { animation: copy-in 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.pop-start.is-entering .pop-start__guide { animation-delay: 80ms; }
+.pop-start.is-entering .pop-option:nth-child(1) { animation-delay: 180ms; }
+.pop-start.is-entering .pop-option:nth-child(2) { animation-delay: 260ms; }
+.pop-start.is-leaving .pop-start__inner { animation: start-out 0.32s ease-in both; }
+
 .tarot-copy {
   display: flex;
   flex-direction: column;
@@ -464,6 +514,7 @@
    ===================================================================== */
 @media (max-width: 767px) {
   .tarot-pick__inner { padding: 24px; gap: 24px; }
+  .pop-start__inner { padding: 24px; }
   .tarot-intro { gap: 24px; }
   .tarot-logo img { width: 255px; height: 100px; }
   .pop-tab { padding: 7px; border-radius: 8px; font-size: 14px; line-height: 20px; }
@@ -514,6 +565,8 @@
   .is-picking .tarot-intro { transform: none; }
   .deck__burst.is-popping, .deck__burst.is-hiding { animation: fade-in 0.2s linear both; }
   .deck__burst.is-hiding { animation-direction: reverse; }
+  .pop-start.is-entering .pop-start__inner > *, .pop-start.is-entering .pop-option, .pop-start.is-leaving .pop-start__inner { animation: fade-in 0.2s linear both; }
+  .pop-start.is-leaving .pop-start__inner { animation-direction: reverse; }
   .tcard.is-dealing, .deck__track.is-reshuffling .tcard.is-dealing, .tarot-intro.is-entering, .tarot-copy.is-swapping > * { animation: fade-in 0.2s linear both; }
   .reading.is-in .reading__text > * { transform: none; transition: opacity 0.2s linear; }
   .reading__text > * { transform: none; }

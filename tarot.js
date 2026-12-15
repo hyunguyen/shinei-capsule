@@ -910,8 +910,40 @@
   $("#footer-text").textContent = CFG.footerText;
 
   document.addEventListener("touchstart", () => {}, { passive: true });
-  centreDeck();
-  dealIn();
+
+  // Start screen: visitors choose a mode first, so both are clearly on offer.
+  // A link straight to the random message (#message) skips it.
+  const start = $("#start");
+  function showDeck() {
+    start.hidden = true;
+    pick.hidden = false;
+    centreDeck();
+    dealIn();
+  }
+  if (location.hash === "#message") showDeck();
+  else {
+    pick.hidden = true;
+    start.hidden = false;
+    start.classList.add("is-entering");
+    setTimeout(() => start.classList.remove("is-entering"), 1000);
+  }
+  for (const option of start.querySelectorAll(".pop-option")) {
+    option.addEventListener("click", async () => {
+      if (busy) return;
+      busy = true;
+      sfx.tick();
+      setMode(option.dataset.mode, { push: true });
+      if (!reducedMotion.matches) {
+        start.classList.remove("is-entering");
+        start.classList.add("is-leaving");
+        await wait(320);
+      }
+      start.classList.remove("is-leaving");
+      window.scrollTo(0, 0);
+      showDeck();
+      busy = false;
+    });
+  }
   // Warm the cache so the reveal never waits on the card art.
   const warm = () => preload([...COLORS.map(artUrl), PLACEHOLDER]);
   "requestIdleCallback" in window ? requestIdleCallback(warm) : setTimeout(warm, 1000);
