@@ -51,7 +51,8 @@
   const sfx = (() => {
     let ctx = null, master = null, out = null, noise = null;
     let musicOut = null, musicTimer = 0;
-    const MUSIC_VOL = 0.32;
+    const MUSIC_VOL = 0.2;
+    const FADE_IN = 6;  // seconds
     let resuming = false;
     function create() {
       if (!ctx) {
@@ -242,9 +243,15 @@
       step = 0;
       plays = 2;
       nextStep = ctx.currentTime + 0.1;
-      musicOut.gain.cancelScheduledValues(ctx.currentTime);
-      musicOut.gain.setValueAtTime(0.0001, ctx.currentTime);
-      musicOut.gain.exponentialRampToValueAtTime(MUSIC_VOL, ctx.currentTime + 2);
+      // Fade in gently along an ease-in-out curve, so the music creeps in
+      // rather than startling anyone.
+      const now = ctx.currentTime, g = musicOut.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(0, now);
+      for (let i = 1; i <= 24; i++) {
+        const x = i / 24;
+        g.linearRampToValueAtTime(MUSIC_VOL * (0.5 - Math.cos(Math.PI * x) / 2) ** 1.5, now + FADE_IN * x);
+      }
       scheduleMusic();
       musicTimer = setInterval(scheduleMusic, 120);
     }
@@ -355,8 +362,10 @@
     // stand out, and bring it back gently afterwards.
     api.duck = (down) => {
       if (!ctx || !musicTimer) return;
-      musicOut.gain.cancelScheduledValues(ctx.currentTime);
-      musicOut.gain.setTargetAtTime(down ? MUSIC_VOL * 0.15 : MUSIC_VOL, ctx.currentTime, down ? 0.15 : 0.9);
+      const g = musicOut.gain, now = ctx.currentTime;
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now);
+      else { g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); }
+      g.setTargetAtTime(down ? MUSIC_VOL * 0.15 : MUSIC_VOL, ctx.currentTime, down ? 0.15 : 0.9);
     };
     // Turn everything on or off from the speaker button.
     api.setOn = (on) => {
