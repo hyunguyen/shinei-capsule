@@ -51,7 +51,7 @@
   const sfx = (() => {
     let ctx = null, master = null, out = null, noise = null;
     let musicOut = null, musicTimer = 0;
-    const MUSIC_VOL = 0.45;
+    const MUSIC_VOL = 0.32;
     let resuming = false;
     function create() {
       if (!ctx) {
@@ -98,111 +98,137 @@
       else if (soundOn) ctx.resume();
     });
 
-    // ---- Background music: a bouncy, cute loop at 104 BPM in C major.
-    // Cmaj7 → Am7 → Dm7 → G7, one bar each, with a soft kick, finger snaps
-    // and a shaker, a hopping bass, off-beat chord plucks and a marimba
-    // melody. The melody is made up fresh (from the pentatonic scale, landing
-    // on chord tones) and each tune plays twice before a new one, so it's
-    // catchy but never the same for long.
-    const STEP = 60 / 104 / 2;  // an eighth note
+    // ---- Background music: a warm, cosy lo-fi loop at 70 BPM in E minor.
+    // Em9 → Cmaj7 → D6/9 → Bm7, one bar each: a soft boom-bap beat with
+    // lazy swung hats, a round sub bass, mellow electric-piano chords and a
+    // kalimba tune, all through a low-pass filter for that muffled, cosy
+    // sound. The tune is made up fresh from the pentatonic scale (landing on
+    // chord tones) and each one plays twice before a new one.
+    const STEP = 60 / 70 / 4;  // a sixteenth note
+    const SWING = STEP * 0.18;
     const CHORDS = [
-      { root: 48, notes: [60, 64, 67, 71] },
-      { root: 45, notes: [57, 60, 64, 67] },
-      { root: 50, notes: [62, 65, 69, 72] },
-      { root: 43, notes: [55, 59, 62, 65] },
+      { root: 40, keys: [55, 59, 62, 66] },  // Em9
+      { root: 36, keys: [52, 55, 59, 64] },  // Cmaj7
+      { root: 38, keys: [54, 57, 59, 64] },  // D6/9
+      { root: 35, keys: [54, 57, 62, 66] },  // Bm7
     ];
-    const PENTA = [72, 74, 76, 79, 81, 84, 86];
+    const PENTA = [64, 67, 69, 71, 74, 76, 79];  // E minor pentatonic, E4–G5
     const RHYTHMS = [
-      [1, 0, 1, 0, 1, 1, 0, 0], [1, 0, 0, 1, 0, 0, 1, 0], [1, 1, 0, 1, 0, 1, 0, 0],
-      [0, 0, 1, 0, 1, 0, 1, 1], [1, 0, 1, 1, 0, 0, 1, 0], [1, 0, 0, 0, 1, 1, 1, 0],
+      [0, 3, 6, 10], [2, 4, 8, 11, 14], [0, 6, 8, 12], [3, 6, 10, 13],
+      [0, 4, 7, 10, 12], [0, 2, 6, 11], [4, 6, 8, 14],
     ];
     const hz = (m) => 440 * 2 ** ((m - 69) / 12);
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    let echoIn = null, step = 0, nextStep = 0, tune = [], plays = 0;
+    let warm = null, echoIn = null, step = 0, nextStep = 0, tune = [], plays = 0;
 
     function buildMusic() {
       musicOut = ctx.createGain();
       musicOut.gain.value = 0.0001;
       musicOut.connect(master);
-      // A short slap-back echo for the marimba.
+      // Everything but the hats goes through this low-pass: the lo-fi warmth.
+      warm = ctx.createBiquadFilter();
+      warm.type = "lowpass";
+      warm.frequency.value = 2200;
+      warm.Q.value = 0.5;
+      warm.connect(musicOut);
+      // A dotted-eighth echo for the kalimba.
       echoIn = ctx.createGain();
       const delay = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
       delay.delayTime.value = STEP * 3;
-      fb.gain.value = 0.25;
+      fb.gain.value = 0.3;
       lp.type = "lowpass";
-      lp.frequency.value = 2500;
+      lp.frequency.value = 1800;
       echoIn.connect(delay).connect(lp).connect(fb).connect(delay);
-      lp.connect(musicOut);
+      lp.connect(warm);
     }
-    // One note: oscillator, quick attack, exponential decay.
-    function note(t, f, type, level, dur, toEcho = false) {
+    // One note: oscillator, attack, exponential decay.
+    function note(t, f, type, level, dur, { attack = 0.006, detune = 0, echo = false, dest = warm } = {}) {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type;
       o.frequency.value = f;
+      o.detune.value = detune;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(level, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(level, t + attack);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(musicOut);
-      if (toEcho) g.connect(echoIn);
+      o.connect(g).connect(dest);
+      if (echo) g.connect(echoIn);
       o.start(t);
       o.stop(t + dur + 0.03);
     }
-    function marimba(t, m) {
-      note(t, hz(m), "sine", 0.11, 0.42, true);
-      note(t, hz(m) * 4, "sine", 0.018, 0.06);
+    // Electric-piano chord: two slightly detuned sines per note.
+    function keys(t, notes, level, dur) {
+      for (const m of notes) {
+        note(t, hz(m), "sine", level, dur, { attack: 0.012, detune: -5 });
+        note(t, hz(m), "sine", level * 0.6, dur * 0.8, { attack: 0.012, detune: 6 });
+      }
+    }
+    function bass(t, m, dur) {
+      note(t, hz(m), "sine", 0.17, dur, { attack: 0.015 });
+      note(t, hz(m) * 2, "triangle", 0.035, dur * 0.7, { attack: 0.015 });  // so phones hear it
+    }
+    function kalimba(t, m) {
+      note(t, hz(m), "sine", 0.1, 0.7, { echo: true });
+      note(t, hz(m) * 3, "sine", 0.012, 0.12);
     }
     function kick(t) {
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(150, t);
-      o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+      o.frequency.setValueAtTime(110, t);
+      o.frequency.exponentialRampToValueAtTime(45, t + 0.16);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.2, t + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-      o.connect(g).connect(musicOut);
+      g.gain.exponentialRampToValueAtTime(0.24, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(g).connect(warm);
       o.start(t);
-      o.stop(t + 0.2);
+      o.stop(t + 0.3);
     }
-    function tick(t, freq, q, level, dur) {
+    function noiseHit(t, freq, q, level, dur, dest = warm) {
       const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
       src.buffer = noise;
       bp.type = "bandpass";
       bp.frequency.value = freq;
       bp.Q.value = q;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(level, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(level, t + 0.004);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(bp).connect(g).connect(musicOut);
+      src.connect(bp).connect(g).connect(dest);
       src.start(t, Math.random() * 0.5);
       src.stop(t + dur + 0.02);
     }
-    // A 4-bar tune: per bar a rhythm, starting on a chord tone, then wandering
-    // by small steps through the pentatonic scale.
+    function snare(t) {
+      noiseHit(t, 1500, 0.8, 0.09, 0.16);
+      note(t, 190, "triangle", 0.04, 0.07);
+    }
+    // A 4-bar tune: per bar a sparse rhythm, starting on a chord tone, then
+    // wandering by small steps through the pentatonic scale.
     function makeTune() {
       return CHORDS.map((ch, bar) => {
-        const rhythm = bar === 3 ? [1, 0, 1, 0, 1, 0, 0, 0] : pick(RHYTHMS);
-        let i = PENTA.indexOf(pick(PENTA.filter((m) => ch.notes.some((n) => (m - n) % 12 === 0)))) ;
-        if (i < 0) i = 2;
-        return rhythm.map((hit, k) => {
-          if (!hit) return null;
-          if (k > 0) i = Math.max(0, Math.min(PENTA.length - 1, i + pick([-2, -1, -1, 1, 1, 2])));
-          return PENTA[i];
+        const hits = bar === 3 ? [0, 6] : pick(RHYTHMS);
+        const tones = PENTA.filter((m) => ch.keys.some((n) => (m - n) % 12 === 0));
+        let i = PENTA.indexOf(tones.length ? pick(tones) : PENTA[2]);
+        const line = new Array(16).fill(null);
+        hits.forEach((k, j) => {
+          if (j > 0) i = Math.max(0, Math.min(PENTA.length - 1, i + pick([-2, -1, -1, 1, 1, 2])));
+          line[k] = PENTA[i];
         });
+        return line;
       });
     }
     function playStep(t, n) {
-      const bar = Math.floor(n / 8) % 4, s = n % 8, ch = CHORDS[bar];
+      const bar = Math.floor(n / 16) % 4, s = n % 16, ch = CHORDS[bar];
+      if (s % 2) t += SWING;  // lazy swing on the off sixteenths
       if (bar === 0 && s === 0) {
         if (!tune.length || plays >= 2) { tune = makeTune(); plays = 0; }
         plays++;
       }
-      if (s === 0 || s === 4) kick(t);
-      if (s === 2 || s === 6) tick(t, 1900, 1.8, 0.07, 0.07);              // snap
-      tick(t, 7500, 0.9, s % 2 ? 0.03 : 0.015, 0.04);                     // shaker
-      if (s === 2 || s === 5) for (const m of ch.notes) note(t, hz(m), "triangle", 0.018, 0.2);
-      const bass = { 0: [ch.root, 0.32], 3: [ch.root + 12, 0.18], 4: [ch.root + 7, 0.3], 6: [ch.root, 0.2] }[s];
-      if (bass) note(t, hz(bass[0]), "triangle", 0.12, bass[1]);
+      if (s === 0 || s === 7 || s === 10) kick(t);
+      if (s === 4 || s === 12) snare(t);
+      if (s % 2 === 0) noiseHit(t, 3800, 1, s % 4 ? 0.016 : 0.009, 0.05, musicOut);  // hats
+      if (s === 0) keys(t, ch.keys, 0.038, STEP * 15);
+      if (s === 11) keys(t, ch.keys.slice(1), 0.014, STEP * 4);
+      if (s === 0) bass(t, ch.root, STEP * 9);
+      if (s === 10) bass(t, ch.root + (bar % 2 ? 7 : 12), STEP * 5);
       const m = tune[bar] && tune[bar][s];
-      if (m) marimba(t, m);
+      if (m) kalimba(t, m);
     }
     function scheduleMusic() {
       const ahead = ctx.currentTime + 0.5;
