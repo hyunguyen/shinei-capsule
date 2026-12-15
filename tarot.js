@@ -573,9 +573,14 @@
   // others lean away from it, more the further out they are (6° a card, up
   // to 12°), and sit a little lower, following the scroll as it moves.
   // On wider screens the fixed fan from the stylesheet applies.
-  let tiltFrame = 0, centred = 2;
+  let tiltFrame = 0, centred = 2, swiped = false;
   function tiltDeck() {
     tiltFrame = 0;
+    const fromSwipe = swiped;
+    swiped = false;
+    // Nothing to do while the deck is hidden (e.g. on the result screen,
+    // where the phone's address bar resizing the page would otherwise fire).
+    if (!track.offsetWidth) return;
     if (!isMobile()) {
       for (const c of cards) c.style.removeProperty("--r"), c.style.removeProperty("--y");
       return;
@@ -589,12 +594,12 @@
       // A soft click each time a new card swipes into the middle.
       if (Math.abs(d) < 0.5 && i !== centred) {
         centred = i;
-        sfx.tick(0, true);
+        if (fromSwipe) sfx.tick(0, true);
       }
     });
   }
   const queueTilt = () => { if (!tiltFrame) tiltFrame = requestAnimationFrame(tiltDeck); };
-  track.addEventListener("scroll", queueTilt, { passive: true });
+  track.addEventListener("scroll", () => { swiped = true; queueTilt(); }, { passive: true });
   addEventListener("resize", queueTilt);
 
   function lockScroll() {
