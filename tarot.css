@@ -47,6 +47,32 @@
 @media (hover: hover) { .pop-tab:hover { background-image: linear-gradient(rgba(27, 27, 27, 0.12), rgba(27, 27, 27, 0.12)); } }
 .pop-tab:active { background-image: linear-gradient(rgba(27, 27, 27, 0.24), rgba(27, 27, 27, 0.24)); }
 
+/* Speaker button (temporary design): floats in the bottom-right corner,
+   styled like the mode chips. */
+.sound-toggle {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 50%;
+  color: var(--on-surface);
+  box-shadow: 0 4px 12px rgba(27, 27, 27, 0.12);
+  cursor: pointer;
+}
+.sound-toggle svg { width: 24px; height: 24px; }
+.sound-toggle[aria-pressed="true"] .sound-toggle__off,
+.sound-toggle[aria-pressed="false"] .sound-toggle__on { display: none; }
+@media (hover: hover) { .sound-toggle:hover { background-image: linear-gradient(rgba(27, 27, 27, 0.12), rgba(27, 27, 27, 0.12)); } }
+.sound-toggle:active { background-image: linear-gradient(rgba(27, 27, 27, 0.24), rgba(27, 27, 27, 0.24)); }
+@media (max-width: 767px) { .sound-toggle { right: 16px; bottom: 16px; width: 44px; height: 44px; } .sound-toggle svg { width: 20px; height: 20px; } }
+
 .tarot-copy {
   display: flex;
   flex-direction: column;

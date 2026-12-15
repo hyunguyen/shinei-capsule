@@ -38,28 +38,140 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const key = (s) => String(s || "").trim().toLowerCase();
 
-  // Sound effects, synthesised with Web Audio (no audio files). Browsers only
-  // allow sound after the visitor has interacted with the page, so nothing
-  // plays until the first tap or key press; after that every effect is
-  // scheduled on the audio clock to line up with its animation.
+  // Sound effects and background music, synthesised with Web Audio (no
+  // audio files). Browsers only allow sound after the visitor has interacted
+  // with the page, so nothing plays until the first tap or key press; after
+  // that every effect is scheduled on the audio clock to line up with its
+  // animation. The speaker button turns all of it off (remembered per
+  // browser).
+  const SOUND_KEY = "popacap-sound";
+  let soundOn = true;
+  try { soundOn = localStorage.getItem(SOUND_KEY) !== "off"; } catch { /* storage blocked */ }
+
   const sfx = (() => {
-    let ctx = null, out = null, noise = null;
+    let ctx = null, master = null, out = null, noise = null;
+    let musicOut = null, musicTimer = 0, musicStart = 0, nextChord = 0, nextBell = 0;
+    const MUSIC_VOL = 0.6;
     function unlock() {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = soundOn ? 1 : 0;
+        master.connect(ctx.destination);
         out = ctx.createGain();
         out.gain.value = 0.55;
-        out.connect(ctx.destination);
+        out.connect(master);
         noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
         const d = noise.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        buildMusic();
       }
+      if (!soundOn || document.hidden) return;
       if (ctx.state === "suspended") ctx.resume();
+      startMusic();
     }
-    addEventListener("pointerdown", unlock, { passive: true });
-    addEventListener("keydown", unlock);
+    for (const type of ["pointerdown", "touchend", "click", "keydown"]) addEventListener(type, unlock, { passive: true });
+    // Pause everything while the tab is in the background.
+    document.addEventListener("visibilitychange", () => {
+      if (!ctx) return;
+      if (document.hidden) ctx.suspend();
+      else if (soundOn) ctx.resume();
+    });
+
+    // ---- Background music: a slow, dreamy loop. A soft pad drifts through
+    // four chords (Am9 → Fmaj7 → Cmaj7 → Em7, 7.5 s each) over a low root,
+    // while music-box notes from the current chord fall at random through an
+    // echo, so it never repeats exactly.
+    const BAR = 7.5;
+    const CHORDS = [[57, 60, 64, 67, 71], [53, 57, 60, 64], [48, 55, 59, 64], [52, 55, 59, 62]];
+    const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+    let padIn = null, echoIn = null;
+    function buildMusic() {
+      musicOut = ctx.createGain();
+      musicOut.gain.value = 0.0001;
+      musicOut.connect(master);
+      padIn = ctx.createBiquadFilter();
+      padIn.type = "lowpass";
+      padIn.frequency.value = 950;
+      padIn.Q.value = 0.4;
+      padIn.connect(musicOut);
+      // Echo: delay with filtered feedback, for the bells and a touch of pad.
+      echoIn = ctx.createGain();
+      const delay = ctx.createDelay(1), fb = ctx.createGain(), tone = ctx.createBiquadFilter();
+      delay.delayTime.value = 0.42;
+      fb.gain.value = 0.38;
+      tone.type = "lowpass";
+      tone.frequency.value = 2400;
+      echoIn.connect(delay).connect(tone).connect(fb).connect(delay);
+      tone.connect(musicOut);
+      const padSend = ctx.createGain();
+      padSend.gain.value = 0.25;
+      padIn.connect(padSend).connect(echoIn);
+    }
+    function padChord(t, notes) {
+      const voice = (f, type, level, detune) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type;
+        o.frequency.value = f;
+        o.detune.value = detune;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(level, t + 2.5);
+        g.gain.setValueAtTime(level, t + BAR - 0.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + BAR + 2.5);
+        o.connect(g).connect(padIn);
+        o.start(t);
+        o.stop(t + BAR + 2.6);
+      };
+      for (const m of notes) { voice(hz(m), "triangle", 0.02, -7); voice(hz(m), "triangle", 0.02, 7); }
+      voice(hz(notes[0] - 12), "sine", 0.06, 0);
+    }
+    function bell(t, m) {
+      const ring = (f, level, dur) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = level > 0.02 ? "triangle" : "sine";
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(level, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g);
+        g.connect(musicOut);
+        g.connect(echoIn);
+        o.start(t);
+        o.stop(t + dur + 0.05);
+      };
+      ring(hz(m), 0.045, 1.8);
+      ring(hz(m) * 2, 0.012, 0.7);
+    }
+    function scheduleMusic() {
+      const ahead = ctx.currentTime + 1.2;
+      while (nextChord < ahead) {
+        padChord(nextChord, CHORDS[Math.round((nextChord - musicStart) / BAR) % CHORDS.length]);
+        nextChord += BAR;
+      }
+      while (nextBell < ahead) {
+        if (Math.random() < 0.65) {
+          const notes = CHORDS[Math.floor(Math.max(0, nextBell - musicStart) / BAR) % CHORDS.length];
+          bell(nextBell, notes[Math.floor(Math.random() * notes.length)] + (Math.random() < 0.6 ? 12 : 24));
+        }
+        nextBell += [0.6, 0.9, 0.9, 1.2, 1.8][Math.floor(Math.random() * 5)];
+      }
+    }
+    function startMusic() {
+      if (musicTimer) return;
+      musicStart = nextChord = ctx.currentTime + 0.1;
+      nextBell = musicStart + 2;
+      musicOut.gain.cancelScheduledValues(ctx.currentTime);
+      musicOut.gain.setValueAtTime(0.0001, ctx.currentTime);
+      musicOut.gain.exponentialRampToValueAtTime(MUSIC_VOL, ctx.currentTime + 4);
+      scheduleMusic();
+      musicTimer = setInterval(scheduleMusic, 300);
+    }
+    function stopMusic() {
+      clearInterval(musicTimer);
+      musicTimer = 0;
+    }
 
     // A pitched blip: oscillator through a quick attack and exponential decay.
     function tone(at, f0, f1, dur, gain, type = "sine") {
@@ -89,7 +201,7 @@
       src.start(t, Math.random() * 0.5);
       src.stop(t + dur + 0.02);
     }
-    const ready = () => ctx && ctx.state !== "closed";
+    const ready = () => ctx && soundOn && ctx.state !== "closed";
     const api = {
       // Light click for buttons and tabs.
       tick(at = 0, soft = false) { tone(at, soft ? 1300 : 1700, soft ? 900 : 1100, 0.035, soft ? 0.06 : 0.12, "triangle"); },
@@ -157,6 +269,24 @@
       const fn = api[k];
       api[k] = (...a) => { if (ready()) try { fn(...a); } catch { /* audio is a nicety */ } };
     }
+    // Lower the music while a card is being drawn, so the spin and the chime
+    // stand out, and bring it back gently afterwards.
+    api.duck = (down) => {
+      if (!ctx || !musicTimer) return;
+      musicOut.gain.cancelScheduledValues(ctx.currentTime);
+      musicOut.gain.setTargetAtTime(down ? MUSIC_VOL * 0.15 : MUSIC_VOL, ctx.currentTime, down ? 0.15 : 0.9);
+    };
+    // Turn everything on or off from the speaker button.
+    api.setOn = (on) => {
+      soundOn = on;
+      try { localStorage.setItem(SOUND_KEY, on ? "on" : "off"); } catch { /* storage blocked */ }
+      if (!ctx) { if (on) unlock(); return; }
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(on ? 1 : 0, now, 0.08);
+      if (on) unlock();
+      else { stopMusic(); setTimeout(() => { if (!soundOn) ctx.suspend(); }, 500); }
+    };
     return api;
   })();
 
@@ -348,6 +478,20 @@
     [$("#guide-title").textContent, $("#guide-text").textContent] = GUIDE[mode];
     if (push) history.replaceState(null, "", mode === "random" ? "#message" : location.pathname + location.search);
   }
+  // Speaker button: turns the music and sound effects on or off.
+  const soundBtn = $("#sound-toggle");
+  const showSound = () => {
+    soundBtn.setAttribute("aria-pressed", String(soundOn));
+    soundBtn.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on");
+    soundBtn.title = soundOn ? "Sound on" : "Sound off";
+  };
+  showSound();
+  soundBtn.addEventListener("click", () => {
+    sfx.setOn(!soundOn);
+    showSound();
+    sfx.tick();
+  });
+
   // Switching tabs: the old cards fall away and the old guide text lifts
   // off, then the new text rises into place and a fresh deck is dealt in.
   const copy = $(".tarot-copy");
@@ -509,6 +653,7 @@
     stage.hidden = false;
     lockScroll();
     sfx.tick();
+    sfx.duck(true);
     sfx.whoosh(0, 0.65, 0.22);
     requestAnimationFrame(() => stage.classList.add("is-dark"));
 
@@ -552,6 +697,7 @@
     const to = `translate(${t.left + t.width / 2 - vx}px, ${t.top + t.height / 2 - vy}px) rotate(0deg) scale(1)`;
     stage.classList.add("is-leaving");
     sfx.whoosh(0, 0.55, 0.12, false);
+    sfx.duck(false);
     await fly.animate([{ transform: atCentre }, { transform: to }],
       { duration: 600, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" }).finished;
 
