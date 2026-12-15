@@ -50,8 +50,8 @@
 
   const sfx = (() => {
     let ctx = null, master = null, out = null, noise = null;
-    let musicOut = null, musicTimer = 0, musicStart = 0, nextChord = 0, nextBell = 0;
-    const MUSIC_VOL = 0.6;
+    let musicOut = null, musicTimer = 0;
+    const MUSIC_VOL = 0.45;
     function unlock() {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -80,93 +80,129 @@
       else if (soundOn) ctx.resume();
     });
 
-    // ---- Background music: a slow, dreamy loop. A soft pad drifts through
-    // four chords (Am9 → Fmaj7 → Cmaj7 → Em7, 7.5 s each) over a low root,
-    // while music-box notes from the current chord fall at random through an
-    // echo, so it never repeats exactly.
-    const BAR = 7.5;
-    const CHORDS = [[57, 60, 64, 67, 71], [53, 57, 60, 64], [48, 55, 59, 64], [52, 55, 59, 62]];
+    // ---- Background music: a bouncy, cute loop at 104 BPM in C major.
+    // Cmaj7 → Am7 → Dm7 → G7, one bar each, with a soft kick, finger snaps
+    // and a shaker, a hopping bass, off-beat chord plucks and a marimba
+    // melody. The melody is made up fresh (from the pentatonic scale, landing
+    // on chord tones) and each tune plays twice before a new one, so it's
+    // catchy but never the same for long.
+    const STEP = 60 / 104 / 2;  // an eighth note
+    const CHORDS = [
+      { root: 48, notes: [60, 64, 67, 71] },
+      { root: 45, notes: [57, 60, 64, 67] },
+      { root: 50, notes: [62, 65, 69, 72] },
+      { root: 43, notes: [55, 59, 62, 65] },
+    ];
+    const PENTA = [72, 74, 76, 79, 81, 84, 86];
+    const RHYTHMS = [
+      [1, 0, 1, 0, 1, 1, 0, 0], [1, 0, 0, 1, 0, 0, 1, 0], [1, 1, 0, 1, 0, 1, 0, 0],
+      [0, 0, 1, 0, 1, 0, 1, 1], [1, 0, 1, 1, 0, 0, 1, 0], [1, 0, 0, 0, 1, 1, 1, 0],
+    ];
     const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-    let padIn = null, echoIn = null;
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    let echoIn = null, step = 0, nextStep = 0, tune = [], plays = 0;
+
     function buildMusic() {
       musicOut = ctx.createGain();
       musicOut.gain.value = 0.0001;
       musicOut.connect(master);
-      padIn = ctx.createBiquadFilter();
-      padIn.type = "lowpass";
-      padIn.frequency.value = 950;
-      padIn.Q.value = 0.4;
-      padIn.connect(musicOut);
-      // Echo: delay with filtered feedback, for the bells and a touch of pad.
+      // A short slap-back echo for the marimba.
       echoIn = ctx.createGain();
-      const delay = ctx.createDelay(1), fb = ctx.createGain(), tone = ctx.createBiquadFilter();
-      delay.delayTime.value = 0.42;
-      fb.gain.value = 0.38;
-      tone.type = "lowpass";
-      tone.frequency.value = 2400;
-      echoIn.connect(delay).connect(tone).connect(fb).connect(delay);
-      tone.connect(musicOut);
-      const padSend = ctx.createGain();
-      padSend.gain.value = 0.25;
-      padIn.connect(padSend).connect(echoIn);
+      const delay = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
+      delay.delayTime.value = STEP * 3;
+      fb.gain.value = 0.25;
+      lp.type = "lowpass";
+      lp.frequency.value = 2500;
+      echoIn.connect(delay).connect(lp).connect(fb).connect(delay);
+      lp.connect(musicOut);
     }
-    function padChord(t, notes) {
-      const voice = (f, type, level, detune) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = type;
-        o.frequency.value = f;
-        o.detune.value = detune;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(level, t + 2.5);
-        g.gain.setValueAtTime(level, t + BAR - 0.5);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + BAR + 2.5);
-        o.connect(g).connect(padIn);
-        o.start(t);
-        o.stop(t + BAR + 2.6);
-      };
-      for (const m of notes) { voice(hz(m), "triangle", 0.02, -7); voice(hz(m), "triangle", 0.02, 7); }
-      voice(hz(notes[0] - 12), "sine", 0.06, 0);
+    // One note: oscillator, quick attack, exponential decay.
+    function note(t, f, type, level, dur, toEcho = false) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(level, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(musicOut);
+      if (toEcho) g.connect(echoIn);
+      o.start(t);
+      o.stop(t + dur + 0.03);
     }
-    function bell(t, m) {
-      const ring = (f, level, dur) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = level > 0.02 ? "triangle" : "sine";
-        o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(level, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(g);
-        g.connect(musicOut);
-        g.connect(echoIn);
-        o.start(t);
-        o.stop(t + dur + 0.05);
-      };
-      ring(hz(m), 0.045, 1.8);
-      ring(hz(m) * 2, 0.012, 0.7);
+    function marimba(t, m) {
+      note(t, hz(m), "sine", 0.11, 0.42, true);
+      note(t, hz(m) * 4, "sine", 0.018, 0.06);
+    }
+    function kick(t) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.2, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g).connect(musicOut);
+      o.start(t);
+      o.stop(t + 0.2);
+    }
+    function tick(t, freq, q, level, dur) {
+      const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noise;
+      bp.type = "bandpass";
+      bp.frequency.value = freq;
+      bp.Q.value = q;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(level, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp).connect(g).connect(musicOut);
+      src.start(t, Math.random() * 0.5);
+      src.stop(t + dur + 0.02);
+    }
+    // A 4-bar tune: per bar a rhythm, starting on a chord tone, then wandering
+    // by small steps through the pentatonic scale.
+    function makeTune() {
+      return CHORDS.map((ch, bar) => {
+        const rhythm = bar === 3 ? [1, 0, 1, 0, 1, 0, 0, 0] : pick(RHYTHMS);
+        let i = PENTA.indexOf(pick(PENTA.filter((m) => ch.notes.some((n) => (m - n) % 12 === 0)))) ;
+        if (i < 0) i = 2;
+        return rhythm.map((hit, k) => {
+          if (!hit) return null;
+          if (k > 0) i = Math.max(0, Math.min(PENTA.length - 1, i + pick([-2, -1, -1, 1, 1, 2])));
+          return PENTA[i];
+        });
+      });
+    }
+    function playStep(t, n) {
+      const bar = Math.floor(n / 8) % 4, s = n % 8, ch = CHORDS[bar];
+      if (bar === 0 && s === 0) {
+        if (!tune.length || plays >= 2) { tune = makeTune(); plays = 0; }
+        plays++;
+      }
+      if (s === 0 || s === 4) kick(t);
+      if (s === 2 || s === 6) tick(t, 1900, 1.8, 0.07, 0.07);              // snap
+      tick(t, 7500, 0.9, s % 2 ? 0.03 : 0.015, 0.04);                     // shaker
+      if (s === 2 || s === 5) for (const m of ch.notes) note(t, hz(m), "triangle", 0.018, 0.2);
+      const bass = { 0: [ch.root, 0.32], 3: [ch.root + 12, 0.18], 4: [ch.root + 7, 0.3], 6: [ch.root, 0.2] }[s];
+      if (bass) note(t, hz(bass[0]), "triangle", 0.12, bass[1]);
+      const m = tune[bar] && tune[bar][s];
+      if (m) marimba(t, m);
     }
     function scheduleMusic() {
-      const ahead = ctx.currentTime + 1.2;
-      while (nextChord < ahead) {
-        padChord(nextChord, CHORDS[Math.round((nextChord - musicStart) / BAR) % CHORDS.length]);
-        nextChord += BAR;
-      }
-      while (nextBell < ahead) {
-        if (Math.random() < 0.65) {
-          const notes = CHORDS[Math.floor(Math.max(0, nextBell - musicStart) / BAR) % CHORDS.length];
-          bell(nextBell, notes[Math.floor(Math.random() * notes.length)] + (Math.random() < 0.6 ? 12 : 24));
-        }
-        nextBell += [0.6, 0.9, 0.9, 1.2, 1.8][Math.floor(Math.random() * 5)];
+      const ahead = ctx.currentTime + 0.5;
+      while (nextStep < ahead) {
+        playStep(nextStep, step++);
+        nextStep += STEP;
       }
     }
     function startMusic() {
       if (musicTimer) return;
-      musicStart = nextChord = ctx.currentTime + 0.1;
-      nextBell = musicStart + 2;
+      step = 0;
+      plays = 2;
+      nextStep = ctx.currentTime + 0.1;
       musicOut.gain.cancelScheduledValues(ctx.currentTime);
       musicOut.gain.setValueAtTime(0.0001, ctx.currentTime);
-      musicOut.gain.exponentialRampToValueAtTime(MUSIC_VOL, ctx.currentTime + 4);
+      musicOut.gain.exponentialRampToValueAtTime(MUSIC_VOL, ctx.currentTime + 2);
       scheduleMusic();
-      musicTimer = setInterval(scheduleMusic, 300);
+      musicTimer = setInterval(scheduleMusic, 120);
     }
     function stopMusic() {
       clearInterval(musicTimer);
