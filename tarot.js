@@ -102,6 +102,45 @@
       unpop(at = 0) { tone(at, 820, 260, 0.13, 0.16); },
       // Air rushing past as the card flies or spins.
       whoosh(at = 0, dur = 0.6, gain = 0.22, up = true) { hiss(at, dur, gain, up ? 350 : 1800, up ? 1800 : 400, 0.9, 0.55); },
+      // The card spinning: one continuous rush of air that starts slow and
+      // speeds up. Its pulse (one per half turn, roughly) quickens from ~3 to
+      // ~16 a second, its pitch rises and it swells, then it dies away just
+      // as the card lands.
+      spin(at = 0, dur = 1.15) {
+        const t = ctx.currentTime + at, peak = t + dur * 0.72, end = t + dur;
+        const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter();
+        const pulse = ctx.createGain(), env = ctx.createGain();
+        const lfo = ctx.createOscillator(), depth = ctx.createGain();
+        src.buffer = noise;
+        src.loop = true;
+        bp.type = "bandpass";
+        bp.Q.value = 1.1;
+        bp.frequency.setValueAtTime(280, t);
+        bp.frequency.exponentialRampToValueAtTime(1700, peak);
+        bp.frequency.exponentialRampToValueAtTime(900, end);
+        // Tremolo: the pulse gain wobbles around 0.6 by ±0.4.
+        pulse.gain.value = 0.6;
+        lfo.type = "sine";
+        lfo.frequency.setValueAtTime(3, t);
+        lfo.frequency.exponentialRampToValueAtTime(16, peak);
+        depth.gain.value = 0.4;
+        lfo.connect(depth).connect(pulse.gain);
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(0.06, t + dur * 0.25);
+        env.gain.exponentialRampToValueAtTime(0.26, peak);
+        env.gain.exponentialRampToValueAtTime(0.0001, end);
+        src.connect(bp).connect(pulse).connect(env).connect(out);
+        // A faint hum underneath that rises with the speed.
+        const hum = ctx.createOscillator(), hg = ctx.createGain();
+        hum.type = "triangle";
+        hum.frequency.setValueAtTime(110, t);
+        hum.frequency.exponentialRampToValueAtTime(330, peak);
+        hg.gain.setValueAtTime(0.0001, t);
+        hg.gain.exponentialRampToValueAtTime(0.035, peak);
+        hg.gain.exponentialRampToValueAtTime(0.0001, end);
+        hum.connect(hg).connect(out);
+        for (const n of [src, lfo, hum]) { n.start(t); n.stop(end + 0.05); }
+      },
       // Bright arpeggio when the card lands face up.
       chime(at = 0) {
         [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
@@ -496,10 +535,7 @@
       { transform: atCentre },
     ], { duration: 1150, easing: "ease-in-out", fill: "forwards" });
     setTimeout(() => stage.classList.add("is-burst"), 650);
-    // One rush of air per half turn, quickening then easing off.
-    sfx.whoosh(0.02, 0.38, 0.16);
-    sfx.whoosh(0.34, 0.34, 0.2);
-    sfx.whoosh(0.62, 0.5, 0.13, false);
+    sfx.spin(0, 1.15);
     await spin.finished;
     sfx.chime();
     [0.2, 0.85, 1.4].forEach((t) => sfx.twinkle(t + 0.05));
