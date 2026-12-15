@@ -52,11 +52,13 @@
     let ctx = null, master = null, out = null, noise = null;
     let musicOut = null, musicTimer = 0;
     const MUSIC_VOL = 0.45;
-    function unlock() {
+    let resuming = false;
+    function create() {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
+        if (!AC) return false;
         ctx = new AC();
+        ctx.onstatechange = () => api.onChange && api.onChange();
         master = ctx.createGain();
         master.gain.value = soundOn ? 1 : 0;
         master.connect(ctx.destination);
@@ -68,9 +70,25 @@
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         buildMusic();
       }
-      if (!soundOn || document.hidden) return;
-      if (ctx.state === "suspended") ctx.resume();
+      return true;
+    }
+    // On a tap or key press: the browser now allows sound, so resume and play.
+    function unlock() {
+      if (!create() || !soundOn || document.hidden) return;
+      if (ctx.state !== "running") {
+        resuming = true;
+        ctx.resume().then(() => { resuming = false; });
+      }
       startMusic();
+    }
+    // On arrival: try to start straight away. Chrome allows it when the
+    // visitor has already clicked something on this site (e.g. the "Pop a
+    // cap" link); Safari and the first visit need a tap, which unlock() then
+    // handles.
+    function tryAutoplay() {
+      if (!soundOn || document.hidden || !create()) return;
+      if (ctx.state === "running") startMusic();
+      else ctx.resume().then(() => { if (soundOn && !document.hidden) startMusic(); }).catch(() => {});
     }
     for (const type of ["pointerdown", "touchend", "click", "keydown"]) addEventListener(type, unlock, { passive: true });
     // Pause everything while the tab is in the background.
@@ -237,7 +255,7 @@
       src.start(t, Math.random() * 0.5);
       src.stop(t + dur + 0.02);
     }
-    const ready = () => ctx && soundOn && ctx.state !== "closed";
+    const ready = () => ctx && soundOn && (ctx.state === "running" || resuming);
     const api = {
       // Light click for buttons and tabs.
       tick(at = 0, soft = false) { tone(at, soft ? 1300 : 1700, soft ? 900 : 1100, 0.035, soft ? 0.06 : 0.12, "triangle"); },
@@ -325,6 +343,9 @@
       if (on) unlock();
       else { stopMusic(); setTimeout(() => { if (!soundOn) ctx.suspend(); }, 500); }
     };
+    // True while sound is on but the browser is still waiting for a tap.
+    api.waiting = () => soundOn && !(ctx && ctx.state === "running");
+    api.start = tryAutoplay;
     return api;
   })();
 
@@ -519,10 +540,13 @@
   // Speaker button: turns the music and sound effects on or off.
   const soundBtn = $("#sound-toggle");
   const showSound = () => {
+    soundBtn.classList.toggle("is-waiting", sfx.waiting());
     soundBtn.setAttribute("aria-pressed", String(soundOn));
     soundBtn.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on");
     soundBtn.title = soundOn ? "Sound on" : "Sound off";
   };
+  sfx.onChange = showSound;
+  sfx.start();
   showSound();
   soundBtn.addEventListener("click", () => {
     sfx.setOn(!soundOn);
