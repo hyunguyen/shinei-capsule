@@ -47,14 +47,23 @@
 @media (hover: hover) { .pop-tab:hover { background-image: linear-gradient(rgba(27, 27, 27, 0.12), rgba(27, 27, 27, 0.12)); } }
 .pop-tab:active { background-image: linear-gradient(rgba(27, 27, 27, 0.24), rgba(27, 27, 27, 0.24)); }
 
-/* Speaker button: pinned to the bottom-right corner of the page body
-   (20px in), a 44px outlined icon button with a soft shadow. */
-.tarot { position: relative; }
+/* Speaker button: a 44px outlined icon button with a soft shadow, 20px from
+   the bottom-right corner of the screen. It rides on a zero-height dock at
+   the end of the page body that sticks to the bottom of the viewport, so
+   the button follows the scroll yet comes to rest above the footer. */
+.sound-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  height: 0;
+  margin-top: auto;
+  pointer-events: none;
+}
 .sound-toggle {
   position: absolute;
   right: 20px;
   bottom: 20px;
-  z-index: 5;
+  pointer-events: auto;
   display: grid;
   place-items: center;
   width: 44px;
