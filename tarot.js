@@ -932,13 +932,19 @@
       if (busy) return;
       busy = true;
       sfx.tick();
+      sfx.pop(0.08);
+      option.classList.add("is-chosen");
+      option.parentElement.classList.add("has-choice");
       setMode(option.dataset.mode, { push: true });
       if (!reducedMotion.matches) {
+        await wait(520);
         start.classList.remove("is-entering");
         start.classList.add("is-leaving");
         await wait(320);
       }
       start.classList.remove("is-leaving");
+      option.classList.remove("is-chosen");
+      option.parentElement.classList.remove("has-choice");
       window.scrollTo(0, 0);
       showDeck();
       busy = false;

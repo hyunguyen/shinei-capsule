@@ -122,6 +122,19 @@
 .pop-option__label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .pop-option__label svg, .pop-option__chevron { flex: none; width: 24px; height: 24px; }
 .pop-option__desc { color: var(--on-surface-variant); }
+/* Choosing an option: the card is pressed in and springs back selected
+   (like a chip, its icon turns into a tick), the arrow nudges forward and
+   the other option steps back. */
+.pop-option__check { display: none; }
+.pop-option__chevron { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pop-option, .pop-option__text { transition: opacity 0.3s ease, transform 0.3s ease; }
+@keyframes option-pick { 0% { transform: none; } 30% { transform: scale(0.96); } 70% { transform: scale(1.025); } 100% { transform: none; } }
+@keyframes check-pop { 0% { transform: scale(0) rotate(-30deg); } 60% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
+.pop-option.is-chosen { background-color: var(--surface-variant); border-color: var(--on-surface); animation: option-pick 0.45s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.pop-option.is-chosen .pop-option__icon { display: none; }
+.pop-option.is-chosen .pop-option__check { display: block; animation: check-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both; }
+.pop-option.is-chosen .pop-option__chevron { transform: translateX(6px); }
+.pop-options.has-choice .pop-option:not(.is-chosen) { opacity: 0.4; transform: scale(0.97); }
 @media (hover: hover) { .pop-option:hover { background-image: linear-gradient(rgba(27, 27, 27, 0.12), rgba(27, 27, 27, 0.12)); } }
 .pop-option:active { background-image: linear-gradient(rgba(27, 27, 27, 0.24), rgba(27, 27, 27, 0.24)); }
 /* Entering and leaving the start screen. */
@@ -567,6 +580,7 @@
   .deck__burst.is-hiding { animation-direction: reverse; }
   .pop-start.is-entering .pop-start__inner > *, .pop-start.is-entering .pop-option, .pop-start.is-leaving .pop-start__inner { animation: fade-in 0.2s linear both; }
   .pop-start.is-leaving .pop-start__inner { animation-direction: reverse; }
+  .pop-option.is-chosen, .pop-option.is-chosen .pop-option__check { animation: none; }
   .tcard.is-dealing, .deck__track.is-reshuffling .tcard.is-dealing, .tarot-intro.is-entering, .tarot-copy.is-swapping > * { animation: fade-in 0.2s linear both; }
   .reading.is-in .reading__text > * { transform: none; transition: opacity 0.2s linear; }
   .reading__text > * { transform: none; }
