@@ -55,7 +55,23 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
 body > main { flex: 1 0 auto; }
 body.is-locked { overflow: hidden; }
 img { display: block; max-width: 100%; }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; }
+
+/* Custom cursor: the ShinEi cap everywhere, tilted with a sparkle over
+   anything clickable (desktop only; touch screens show no cursor). The
+   hotspot is the middle of the cap. Each rule falls back from the sharp
+   Retina version to the plain image to the system cursor. */
+html {
+  cursor: url("assets/cursor/cap.png") 16 16, auto;
+  cursor: -webkit-image-set(url("assets/cursor/cap.png") 1x, url("assets/cursor/cap@2x.png") 2x) 16 16, auto;
+  cursor: image-set(url("assets/cursor/cap.png") 1x, url("assets/cursor/cap@2x.png") 2x) 16 16, auto;
+}
+a[href], button, [role="button"], [role="tab"], label[for], summary, select {
+  cursor: url("assets/cursor/cap-hover.png") 16 16, auto;
+  cursor: -webkit-image-set(url("assets/cursor/cap-hover.png") 1x, url("assets/cursor/cap-hover@2x.png") 2x) 16 16, auto;
+  cursor: image-set(url("assets/cursor/cap-hover.png") 1x, url("assets/cursor/cap-hover@2x.png") 2x) 16 16, auto;
+}
+button:disabled { cursor: inherit; }
 a { color: inherit; }
 [hidden] { display: none !important; }
 
@@ -179,7 +195,7 @@ a { color: inherit; }
 }
 @media (hover: hover) { .btn-primary:hover { background: #5a6fc0; } }
 .btn-primary:active { background: #7383c8; }
-.btn-primary:disabled { cursor: default; background: var(--primary); }
+.btn-primary:disabled { cursor: inherit; background: var(--primary); }
 
 .btn-reset {
   position: relative;
@@ -402,7 +418,7 @@ a { color: inherit; }
 .tag-row__v { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Loading skeleton */
-.cap--loading { cursor: default; }
+.cap--loading { cursor: inherit; }
 .cap--loading .cap__img > div { aspect-ratio: 1; border-radius: 4px; background: var(--surface-variant); }
 .cap--loading .tag-head__label { width: 64px; height: 37px; }
 .skeleton-line { height: 12px; margin: 9px 0; border-radius: 4px; background: var(--surface-variant); }
@@ -535,7 +551,7 @@ a { color: inherit; }
 .opt__label { flex: 1; min-width: 0; }
 /* Cap count after each filter option, e.g. "Beer (602)" */
 .opt-count { color: var(--on-surface-variant); }
-.chip:disabled, .opt:disabled { cursor: default; opacity: 0.4; }
+.chip:disabled, .opt:disabled { cursor: inherit; opacity: 0.4; }
 .chip:disabled:active, .opt:disabled:active { background: var(--surface); }
 .opt:disabled .radio::before { opacity: 0 !important; }
 .opt__empty { padding: 12px 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }

@@ -36,7 +36,6 @@
   border-radius: 12px;
   color: var(--on-surface);
   font: 500 16px/24px var(--font-body);
-  cursor: pointer;
 }
 .pop-tab > span { padding: 0 4px; }
 .pop-tab svg { width: 24px; height: 24px; flex: none; }
@@ -74,7 +73,6 @@
   border-radius: 12px;
   color: var(--on-surface);
   box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
 }
 .sound-toggle svg { width: 24px; height: 24px; }
 /* Sound is on but the browser is waiting for a first tap: a gentle pulse
@@ -125,7 +123,6 @@
   color: var(--on-surface);
   font: 400 16px/24px var(--font-body);
   text-align: left;
-  cursor: pointer;
 }
 .pop-option__text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; padding: 0 4px; }
 .pop-option__label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
