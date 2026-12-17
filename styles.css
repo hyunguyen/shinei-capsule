@@ -62,14 +62,14 @@ button { font: inherit; color: inherit; }
    hotspot is the middle of the cap. Each rule falls back from the sharp
    Retina version to the plain image to the system cursor. */
 html {
-  cursor: url("assets/cursor/cap.png") 16 16, auto;
-  cursor: -webkit-image-set(url("assets/cursor/cap.png") 1x, url("assets/cursor/cap@2x.png") 2x) 16 16, auto;
-  cursor: image-set(url("assets/cursor/cap.png") 1x, url("assets/cursor/cap@2x.png") 2x) 16 16, auto;
+  cursor: url("assets/cursor/cap.png?v=2") 16 16, auto;
+  cursor: -webkit-image-set(url("assets/cursor/cap.png?v=2") 1x, url("assets/cursor/cap@2x.png?v=2") 2x) 16 16, auto;
+  cursor: image-set(url("assets/cursor/cap.png?v=2") 1x, url("assets/cursor/cap@2x.png?v=2") 2x) 16 16, auto;
 }
 a[href], button, [role="button"], [role="tab"], label[for], summary, select {
-  cursor: url("assets/cursor/cap-hover.png") 16 16, auto;
-  cursor: -webkit-image-set(url("assets/cursor/cap-hover.png") 1x, url("assets/cursor/cap-hover@2x.png") 2x) 16 16, auto;
-  cursor: image-set(url("assets/cursor/cap-hover.png") 1x, url("assets/cursor/cap-hover@2x.png") 2x) 16 16, auto;
+  cursor: url("assets/cursor/cap-hover.png?v=2") 16 16, auto;
+  cursor: -webkit-image-set(url("assets/cursor/cap-hover.png?v=2") 1x, url("assets/cursor/cap-hover@2x.png?v=2") 2x) 16 16, auto;
+  cursor: image-set(url("assets/cursor/cap-hover.png?v=2") 1x, url("assets/cursor/cap-hover@2x.png?v=2") 2x) 16 16, auto;
 }
 button:disabled { cursor: inherit; }
 a { color: inherit; }
