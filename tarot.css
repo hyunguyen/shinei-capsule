@@ -47,32 +47,33 @@
 @media (hover: hover) { .pop-tab:hover { background-image: linear-gradient(rgba(27, 27, 27, 0.12), rgba(27, 27, 27, 0.12)); } }
 .pop-tab:active { background-image: linear-gradient(rgba(27, 27, 27, 0.24), rgba(27, 27, 27, 0.24)); }
 
-/* Speaker button (temporary design): floats in the bottom-right corner,
-   styled like the mode chips. */
+/* Speaker button: pinned to the bottom-right corner of the page body
+   (20px in), a 44px outlined icon button with a soft shadow. */
+.tarot { position: relative; }
 .sound-toggle {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 50;
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 5;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   background: var(--surface);
   border: 1px solid var(--outline);
-  border-radius: 50%;
+  border-radius: 12px;
   color: var(--on-surface);
-  box-shadow: 0 4px 12px rgba(27, 27, 27, 0.12);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
   cursor: pointer;
 }
 .sound-toggle svg { width: 24px; height: 24px; }
 /* Sound is on but the browser is waiting for a first tap: a gentle pulse
    invites it. */
 @keyframes sound-pulse {
-  0%   { box-shadow: 0 4px 12px rgba(27, 27, 27, 0.12), 0 0 0 0 rgba(63, 81, 181, 0.45); }
-  70%  { box-shadow: 0 4px 12px rgba(27, 27, 27, 0.12), 0 0 0 12px rgba(63, 81, 181, 0); }
-  100% { box-shadow: 0 4px 12px rgba(27, 27, 27, 0.12), 0 0 0 0 rgba(63, 81, 181, 0); }
+  0%   { box-shadow: 0 0 12px rgba(0, 0, 0, 0.1), 0 0 0 0 rgba(63, 81, 181, 0.45); }
+  70%  { box-shadow: 0 0 12px rgba(0, 0, 0, 0.1), 0 0 0 12px rgba(63, 81, 181, 0); }
+  100% { box-shadow: 0 0 12px rgba(0, 0, 0, 0.1), 0 0 0 0 rgba(63, 81, 181, 0); }
 }
 .sound-toggle.is-waiting { animation: sound-pulse 1.8s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .sound-toggle.is-waiting { animation: none; } }
@@ -80,7 +81,6 @@
 .sound-toggle[aria-pressed="false"] .sound-toggle__on { display: none; }
 @media (hover: hover) { .sound-toggle:hover { background-image: linear-gradient(rgba(27, 27, 27, 0.12), rgba(27, 27, 27, 0.12)); } }
 .sound-toggle:active { background-image: linear-gradient(rgba(27, 27, 27, 0.24), rgba(27, 27, 27, 0.24)); }
-@media (max-width: 767px) { .sound-toggle { right: 16px; bottom: 16px; width: 44px; height: 44px; } .sound-toggle svg { width: 20px; height: 20px; } }
 
 /* ---- Start screen: choose a mode before the deck appears. ---- */
 .pop-start__inner {
