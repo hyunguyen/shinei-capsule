@@ -532,8 +532,8 @@
    Mobile • < 768px
    ===================================================================== */
 @media (max-width: 767px) {
-  .tarot-pick__inner { padding: 24px; gap: 24px; }
-  .pop-start__inner { padding: 24px; }
+  .tarot-pick__inner { padding: 24px 24px 80px; gap: 24px; }
+  .pop-start__inner { padding: 24px 24px 80px; }
   .tarot-intro { gap: 24px; }
   .tarot-logo img { width: 255px; height: 100px; }
   .pop-tab { padding: 7px; border-radius: 8px; font-size: 14px; line-height: 20px; }
@@ -566,7 +566,7 @@
   .tcard + .tcard { margin-left: 0; }
   .tcard:focus-visible { transform: translateY(var(--y)) rotate(var(--r)); outline-offset: -4px; }
 
-  .tarot-result__inner { align-items: flex-start; padding: 24px 16px; }
+  .tarot-result__inner { align-items: flex-start; padding: 24px 16px 80px; }
   .reading { flex-direction: column; align-items: center; gap: 24px; }
   .reading__text { align-self: stretch; align-items: center; }
   /* Title and the first line centred; label rows stay left-aligned. */
