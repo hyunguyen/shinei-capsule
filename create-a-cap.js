@@ -15,13 +15,19 @@
   // Palette and contrast rules
   // ------------------------------------------------------------------
   const HUE_NAMES = { gray: "Gray", indigo: "Indigo", blue: "Blue", purple: "Purple", red: "Red", orange: "Orange", yellow: "Yellow", lime: "Lime", green: "Green" };
-  const SWATCH_HUES = ["white", ...D.hues, "black"];
-  const MIN_GAP = { icon: 50, text: 50, ring: 40, accents: 40 };
+  // A compact colour list: 4 shades (20–50) per hue. Gray has White (05), Gray (10) and Black (50).
+  // Details may also use pure white and black. Every detail must sit ≥ 20 steps from the cap colour.
+  const MIN_GAP = 20;
+  const ROWS = [["gray", [5, 10, 50]], ...D.hues.filter((h) => h !== "gray").map((h) => [h, [20, 30, 40, 50]])];
+  const GRAY_NAMES = { 5: "White", 10: "Gray", 50: "Black" };
+  const CAP_OPTIONS = ROWS.flatMap(([h, steps]) => steps.map((st) => `${h}/${st}`));
+  const DETAIL_OPTIONS = ["white", "black", ...CAP_OPTIONS];
 
   const stepOf = (c) => (c === "white" ? 0 : c === "black" ? 100 : +c.split("/")[1]);
   const hueOf = (c) => (c === "white" || c === "black" ? c : c.split("/")[0]);
   const hex = (c) => (c === "white" ? "#ffffff" : c === "black" ? "#000000" : D.palette[hueOf(c)][stepOf(c)]);
-  const colourName = (c) => (c === "white" ? "White" : c === "black" ? "Black" : `${HUE_NAMES[hueOf(c)]} ${String(stepOf(c)).padStart(2, "0")}`);
+  const swatchName = (c) => (c === "white" ? "Pure white" : c === "black" ? "Pure black" : hueOf(c) === "gray" ? GRAY_NAMES[stepOf(c)] : String(stepOf(c)));
+  const colourName = (c) => (c === "white" || c === "black" ? swatchName(c) : `${HUE_NAMES[hueOf(c)]} ${String(stepOf(c)).padStart(2, "0")}`);
 
   function lum(h) {
     const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
@@ -31,23 +37,15 @@
     const x = lum(hex(a)), y = lum(hex(b));
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
-  const allowed = (c, layer, cap = state.cap) => Math.abs(stepOf(c) - stepOf(cap)) >= MIN_GAP[layer];
+  const allowed = (c, cap = state.cap) => Math.abs(stepOf(c) - stepOf(cap)) >= MIN_GAP;
 
-  // The closest allowed colour to `c` for this layer: same hue first, otherwise white or black.
-  function nearestAllowed(c, layer) {
-    if (allowed(c, layer)) return c;
-    const hue = hueOf(c);
-    if (hue !== "white" && hue !== "black") {
-      const ok = D.steps.filter((s) => allowed(`${hue}/${s}`, layer));
-      if (ok.length) {
-        const s = stepOf(c);
-        ok.sort((a, b) => Math.abs(a - s) - Math.abs(b - s));
-        return `${hue}/${ok[0]}`;
-      }
-    }
-    const ends = ["white", "black"].filter((e) => allowed(e, layer));
-    ends.sort((a, b) => ratio(b, state.cap) - ratio(a, state.cap));
-    return ends[0] || "black";
+  // The closest allowed colour to `c`: the nearest shade of the same hue, otherwise the one with the most contrast.
+  function nearestAllowed(c) {
+    if (allowed(c)) return c;
+    const ok = DETAIL_OPTIONS.filter((o) => allowed(o));
+    const same = ok.filter((o) => hueOf(o) === hueOf(c)).sort((a, b) => Math.abs(stepOf(a) - stepOf(c)) - Math.abs(stepOf(b) - stepOf(c)));
+    if (same.length) return same[0];
+    return ok.sort((a, b) => ratio(b, state.cap) - ratio(a, state.cap))[0];
   }
 
   // ------------------------------------------------------------------
@@ -69,10 +67,10 @@
   const state = {
     tab: "cap",
     cap: "gray/10",
-    icon: { name: "sheep-2", style: "Fill", color: "blue/60" },
-    text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "blue/60" },
-    ring: { type: "Double", color: "blue/60" },
-    accents: { type: "Side stars", color: "blue/60" },
+    icon: { name: "sheep-2", style: "Fill", color: "blue/50" },
+    text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "blue/50" },
+    ring: { type: "Double", color: "blue/50" },
+    accents: { type: "Side stars", color: "blue/50" },
     iconQuery: "",
     adjusted: [],
   };
@@ -127,6 +125,26 @@
     return s;
   }
 
+  // "Metal shading": Figma's angular gradient, drawn as thin wedges. It starts at the bottom
+  // of the cap and runs clockwise, with two soft white highlights.
+  const METAL_STOPS = [[0, 0], [0.0484, 0], [0.1538, 0.4], [0.2491, 0], [0.5474, 0], [0.6478, 0.4], [0.7482, 0], [1, 0]];
+  const METAL = (() => {
+    const n = 240, out = [];
+    const alphaAt = (t) => {
+      for (let i = 1; i < METAL_STOPS.length; i++) {
+        const [t0, a0] = METAL_STOPS[i - 1], [t1, a1] = METAL_STOPS[i];
+        if (t <= t1) return a0 + ((a1 - a0) * (t - t0)) / (t1 - t0 || 1);
+      }
+      return 0;
+    };
+    const pt = (t) => { const a = Math.PI / 2 + t * Math.PI * 2; return `${(80 + 110 * Math.cos(a)).toFixed(2)} ${(80 + 110 * Math.sin(a)).toFixed(2)}`; };
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1.25) / n, a = alphaAt((i + 0.5) / n);
+      if (a > 0.002) out.push(`<path d="M80 80L${pt(t0)}L${pt(t1)}Z" fill-opacity="${a.toFixed(3)}"/>`);
+    }
+    return out.join("");
+  })();
+
   function capSVG() {
     const cap = hex(state.cap);
     const s = state;
@@ -134,14 +152,14 @@
 <defs>
   <clipPath id="clip-crown"><path d="${D.crown}"/></clipPath>
   <clipPath id="clip-top"><circle cx="80" cy="80" r="72"/></clipPath>
-  <radialGradient id="g-crown"><stop offset="0.897" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="g-rim"><stop offset="0.894" stop-opacity="0.7"/><stop offset="1" stop-opacity="0"/></radialGradient>
-  <linearGradient id="g-shade" x2="0" y2="1"><stop offset="0" stop-opacity="0.2"/><stop offset="1"/></linearGradient>
-  <radialGradient id="g-top-dark1"><stop offset="0.726" stop-opacity="0"/><stop offset="1" stop-opacity="0.1"/></radialGradient>
-  <radialGradient id="g-top-dark2" cx="0.5" cy="0.41" r="0.59"><stop offset="0.841" stop-opacity="0"/><stop offset="1" stop-opacity="0.7"/></radialGradient>
-  <radialGradient id="g-top-light1" cx="0.5" cy="0.545" r="0.545"><stop offset="0.841" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.7"/></radialGradient>
-  <radialGradient id="g-top-light2" cx="0.5" cy="0.545" r="0.545"><stop offset="0.93" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></radialGradient>
-  <filter id="f-noise" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <radialGradient id="g-crown" gradientUnits="userSpaceOnUse" cx="80" cy="80" r="80"><stop offset="0.8969" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="g-rim" gradientUnits="userSpaceOnUse" cx="80" cy="80" r="80"><stop offset="0.8938" stop-opacity="0.7"/><stop offset="1" stop-opacity="0"/></radialGradient>
+  <linearGradient id="g-shade" gradientUnits="userSpaceOnUse" x1="80" y1="0" x2="80" y2="160"><stop offset="0" stop-opacity="0.2"/><stop offset="1"/></linearGradient>
+  <radialGradient id="g-top-dark1" gradientUnits="userSpaceOnUse" cx="80" cy="80" r="72"><stop offset="0.7257" stop-opacity="0"/><stop offset="1" stop-opacity="0.1"/></radialGradient>
+  <radialGradient id="g-top-dark2" gradientUnits="userSpaceOnUse" cx="80" cy="67" r="85"><stop offset="0.8412" stop-opacity="0"/><stop offset="1" stop-opacity="0.7"/></radialGradient>
+  <radialGradient id="g-top-light1" gradientUnits="userSpaceOnUse" cx="80" cy="86.5" r="78.5"><stop offset="0.8412" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.7"/></radialGradient>
+  <radialGradient id="g-top-light2" gradientUnits="userSpaceOnUse" cx="80" cy="86.5" r="78.5"><stop offset="0.9299" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></radialGradient>
+  <pattern id="p-noise" patternUnits="userSpaceOnUse" width="44" height="44"><image href="assets/cap-noise.png" width="44" height="44"/></pattern>
 </defs>
 <g clip-path="url(#clip-crown)">
   <rect width="160" height="160" fill="${cap}"/>
@@ -155,13 +173,11 @@
   ${accentShapes(s.accents.type, hex(s.accents.color))}
   ${textShapes(s.text, hex(s.text.color))}
   ${iconShapes(s.icon.name, s.icon.style, hex(s.icon.color))}
-  <rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark1)" style="mix-blend-mode:overlay"/>
-  <rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark2)" style="mix-blend-mode:overlay"/>
-  <rect x="8" y="8" width="144" height="144" fill="url(#g-top-light1)" style="mix-blend-mode:overlay"/>
-  <rect x="8" y="8" width="144" height="144" fill="url(#g-top-light2)" style="mix-blend-mode:overlay"/>
-  <foreignObject x="8" y="8" width="144" height="144" style="mix-blend-mode:overlay"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;border-radius:50%;background:conic-gradient(from 90deg, rgba(255,255,255,0) 4.8%, rgba(255,255,255,0.4) 15.4%, rgba(255,255,255,0) 24.9%, rgba(255,255,255,0) 54.7%, rgba(255,255,255,0.4) 64.8%, rgba(255,255,255,0) 74.8%)"></div></foreignObject>
+  <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark2)"/></g>
+  <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light2)"/></g>
+  <g style="mix-blend-mode:overlay" fill="#fff">${METAL}</g>
 </g>
-<rect width="160" height="160" clip-path="url(#clip-crown)" filter="url(#f-noise)" opacity="0.18" style="mix-blend-mode:overlay"/>
+<rect width="160" height="160" clip-path="url(#clip-crown)" fill="url(#p-noise)" style="mix-blend-mode:overlay"/>
 </svg>`;
   }
 
@@ -193,46 +209,27 @@
     `<button class="copt" type="button" ${attrs} aria-pressed="${pressed}"${disabled ? " disabled" : ""}>${art}${label ? `<span>${esc(label)}</span>` : ""}</button>`;
   const INK = "#1b1b1b";
 
-  // Colour section for the cap or a detail layer.
+  // Colour section for the cap or a detail layer: one row per hue, 4 shades each.
   function colourSection(layer) {
     const cur = layer === "cap" ? state.cap : state[layer].color;
-    const curHue = hueOf(cur);
-    const shownStep = curHue === "white" || curHue === "black" ? 50 : stepOf(cur);
-    const isOk = (c) => layer === "cap" || allowed(c, layer);
+    const isOk = (c) => layer === "cap" || allowed(c);
+    const sw = (c) => `<button class="sw" type="button" data-colour="${c}" data-layer="${layer}" aria-pressed="${c === cur}"${isOk(c) ? "" : " disabled"} title="${colourName(c)}" aria-label="${colourName(c)}"><i style="background:${hex(c)}"></i><span>${swatchName(c)}</span></button>`;
+    const row = (label, list) => `<div class="sw-row"><span class="sw-row__label">${label}</span><div class="sw-row__items">${list.map(sw).join("")}</div></div>`;
+    let rows = layer === "cap" ? "" : row("Basic", ["white", "black"]);
+    rows += ROWS.map(([h, steps]) => row(HUE_NAMES[h], steps.map((st) => `${h}/${st}`))).join("");
 
-    const hues = SWATCH_HUES.map((h) => {
-      let c;
-      if (h === "white" || h === "black") c = h;
-      else {
-        c = `${h}/${shownStep}`;
-        if (!isOk(c)) c = layer === "cap" ? c : nearestAllowed(c, layer);
-      }
-      const label = h === "white" ? "White" : h === "black" ? "Black" : HUE_NAMES[h];
-      const disabled = !isOk(c) || (h !== "white" && h !== "black" && hueOf(c) !== h);
-      return opt(`data-colour="${c}" data-layer="${layer}" title="${label}" aria-label="${label}"`, h === curHue, `<i class="copt__swatch" style="background:${hex(c)}"></i>`, "", disabled);
-    }).join("");
-
-    let shades = "";
-    if (curHue !== "white" && curHue !== "black") {
-      shades = `<div class="shades" role="group" aria-label="Shade">` + D.steps.map((st) => {
-        const c = `${curHue}/${st}`;
-        return `<button class="shade" type="button" data-colour="${c}" data-layer="${layer}" aria-pressed="${c === cur}"${isOk(c) ? "" : " disabled"} title="${colourName(c)}"><i style="background:${hex(c)}"></i>${String(st).padStart(2, "0")}</button>`;
-      }).join("") + `</div>`;
-    }
-
-    let info = "";
+    let info;
     if (layer !== "cap") {
       const r = ratio(cur, state.cap);
       const lvl = r >= 7 ? "AAA" : r >= 4.5 ? "AA" : r >= 3 ? "3:1" : "Below 3:1";
-      info = `<div class="contrast">${colourName(cur)} on ${colourName(state.cap)}: <b>${r.toFixed(2)}:1</b><span class="badge${r < 3 ? " badge--warn" : ""}">${lvl}</span></div>`;
+      info = `<div class="contrast">${colourName(cur)} on ${colourName(state.cap)}: <b>${r.toFixed(2)}:1</b> · ${Math.abs(stepOf(cur) - stepOf(state.cap))} steps<span class="badge${r < 3 ? " badge--warn" : ""}">${lvl}</span></div>`;
     } else {
       info = `<div class="contrast">Cap color: <b>${colourName(cur)}</b></div>`;
       if (state.adjusted.length) info += `<p class="note">To keep enough contrast, we changed: ${state.adjusted.map(esc).join(", ")}.</p>`;
     }
-    const hint = layer === "cap" ? "Pick the cap first. The other colours only offer shades that stand out on it."
-      : layer === "icon" || layer === "text" ? "Only shades at least 50 steps from the cap color (AA)."
-      : "Only shades at least 40 steps from the cap color (3:1).";
-    return sec("Color", `<div class="opts-grid">${hues}</div>${shades}${info}`, hint);
+    const hint = layer === "cap" ? "Pick the cap color first. Details must then be at least 20 steps away from it."
+      : "Only colors at least 20 steps from the cap color.";
+    return sec("Color", `<div class="sw-rows">${rows}</div>${info}`, hint);
   }
 
   const ringArt = (type) => type === "None"
@@ -298,7 +295,7 @@
     const names = { icon: "Icon", text: "Text", ring: "Inner ring", accents: "Accents" };
     for (const layer of ["icon", "text", "ring", "accents"]) {
       const was = state[layer].color;
-      const now = nearestAllowed(was, layer);
+      const now = nearestAllowed(was);
       if (now !== was) {
         state[layer].color = now;
         state.adjusted.push(`${names[layer]} → ${colourName(now)}`);
