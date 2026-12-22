@@ -211,26 +211,15 @@
   // Colour section for the cap or a detail layer: one row per hue, 4 shades each.
   function colourSection(layer) {
     const cur = layer === "cap" ? state.cap : state[layer].color;
-    const forCap = layer === "cap";
-    const sw = (c) => `<button class="sw" type="button" data-colour="${c}" data-layer="${layer}" aria-pressed="${c === cur}" title="${colourName(c)}" aria-label="${colourName(c)}"><i style="background:${hex(c)}"></i><span>${swatchName(c, forCap)}</span></button>`;
-    const row = (label, list) => (list.length ? `<div class="sw-row"><span class="sw-row__label">${label}</span><div class="sw-row__items">${list.map(sw).join("")}</div></div>` : "");
-    let rows;
-    if (forCap) rows = CAP_ROWS.map(([h, steps]) => row(HUE_NAMES[h], steps.map((st) => `${h}/${st}`))).join("");
-    else {
-      rows = D.hues.map((h) => row(HUE_NAMES[h], D.steps.map((st) => `${h}/${st}`).filter((c) => allowed(c)))).join("");
-    }
-
-    let info;
-    if (layer !== "cap") {
-      const r = ratio(cur, state.cap);
-      info = `<div class="contrast">${colourName(cur)}: <b>${Math.abs(stepOf(cur) - stepOf(state.cap))} steps</b> from ${capName(state.cap)} · contrast ${r.toFixed(2)}:1</div>`;
+    const sw = (c) => `<button class="sw" type="button" data-colour="${c}" data-layer="${layer}" aria-pressed="${c === cur}" title="${colourName(c)}" aria-label="${colourName(c)}" style="--c:${hex(c)}"></button>`;
+    let grid;
+    if (layer === "cap") {
+      grid = `<div class="sw-grid sw-grid--cap">${CAP_ROWS.map(([h, steps]) => steps.map((st) => sw(`${h}/${st}`)).join("") + (steps.length < 4 ? "<i></i>".repeat(4 - steps.length) : "")).join("")}</div>`;
     } else {
-      info = `<div class="contrast">Cap color: <b>${capName(cur)}</b></div>`;
-      if (state.adjusted.length) info += `<p class="note">To keep enough contrast, we changed: ${state.adjusted.map(esc).join(", ")}.</p>`;
+      // Palette order, one hue per row and one step per column; shades too close to the cap leave a gap.
+      grid = `<div class="sw-grid">${D.hues.map((h) => D.steps.map((st) => (allowed(`${h}/${st}`) ? sw(`${h}/${st}`) : "<i></i>")).join("")).join("")}</div>`;
     }
-    const hint = layer === "cap" ? "Pick the cap color first. Details then use colors at least 20 steps away from it."
-      : "Shades at least 20 steps away from the cap color.";
-    return sec("Color", `<div class="sw-rows">${rows}</div>${info}`, hint);
+    return sec("Color", grid);
   }
 
   const ringArt = (type) => type === "None"
