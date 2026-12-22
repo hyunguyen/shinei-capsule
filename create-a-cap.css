@@ -1,0 +1,183 @@
+/* Create a cap — trial page. Layout follows the Figma "Create a crown cap • ≥ 1280px" frame:
+   a grey stage with the crafting board on the left, a 450px drawer on the right. */
+
+.maker {
+  display: flex;
+  height: calc(100vh - 80px - 88px);
+  height: calc(100dvh - 80px - 88px);
+  min-height: 640px;
+}
+
+/* ---------- Stage ---------- */
+.maker__stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  padding: 32px;
+  background: #f6f6f6;
+}
+.board {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  background-color: var(--surface);
+  /* 24px crafting grid inside a 24px margin */
+  background-image:
+    linear-gradient(var(--outline-variant) 1px, transparent 1px),
+    linear-gradient(90deg, var(--outline-variant) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: 23px 23px;
+  background-clip: content-box;
+  padding: 24px;
+  overflow: hidden;
+}
+.board__cap { width: 320px; height: 320px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.22)); }
+.board__cap svg { display: block; width: 100%; height: 100%; isolation: isolate; overflow: visible; }
+
+/* ---------- Drawer ---------- */
+.drawer {
+  width: 450px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--outline-variant);
+  background: var(--surface);
+  min-height: 0;
+}
+.drawer__head {
+  padding: 20px 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.drawer__title { margin: 0; font: 700 20px/24px var(--font-display); }
+.drawer .chips { gap: 12px; }
+.drawer .chip svg { width: 20px; height: 20px; }
+.drawer__body { flex: 1; overflow-y: auto; min-height: 0; }
+
+.msec { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+.msec + .msec { border-top: 1px solid var(--outline-variant); }
+.msec__title { margin: 0; font: 700 18px/28px var(--font-display); }
+.msec__hint { margin: -6px 0 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
+
+/* Option grid: 92px items, 12px gap, 4 per row */
+.opts-grid { display: grid; grid-template-columns: repeat(4, 92px); gap: 12px; }
+.opts-grid--wide { grid-template-columns: repeat(3, 126px); }
+.copt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  font: 500 14px/20px var(--font-body);
+}
+@media (hover: hover) { .copt:not(:disabled):hover { background-image: linear-gradient(rgba(27, 27, 27, 0.06), rgba(27, 27, 27, 0.06)); } }
+.copt:not(:disabled):active { background-image: linear-gradient(rgba(27, 27, 27, 0.12), rgba(27, 27, 27, 0.12)); }
+.copt[aria-pressed="true"] { border: 2px solid var(--on-surface); padding: 11px; }
+.copt[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 28px;
+  height: 28px;
+  border-radius: 0 10px 0 10px;
+  background: var(--on-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill='%23fff' d='M19.6 9.3a1 1 0 0 1 0 1.4l-7 7a1 1 0 0 1-1.4 0l-3-3a1 1 0 1 1 1.4-1.4l2.3 2.3 6.3-6.3a1 1 0 0 1 1.4 0Z'/%3E%3C/svg%3E") center / 28px no-repeat;
+}
+.copt:disabled { cursor: not-allowed; opacity: 0.35; }
+.copt__art { width: 64px; height: 64px; display: grid; place-items: center; }
+.opts-grid--wide .copt__art { width: 100px; height: 100px; }
+.copt__art svg { width: 100%; height: 100%; display: block; }
+.copt__swatch { width: 64px; height: 64px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+
+/* Shade row: one pill per palette step */
+.shades { display: flex; flex-wrap: wrap; gap: 8px; }
+.shade {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 44px;
+  padding: 4px 0 2px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+  font: 500 12px/16px var(--font-body);
+}
+.shade i { width: 32px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.shade[aria-pressed="true"] { border: 2px solid var(--on-surface); padding: 3px 0 1px; }
+.shade:disabled { cursor: not-allowed; opacity: 0.3; }
+.shade:disabled i { background-image: linear-gradient(135deg, transparent 46%, #1b1b1b 46%, #1b1b1b 54%, transparent 54%) !important; }
+
+.contrast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+.contrast b { color: var(--on-surface); font-weight: 600; }
+.badge { padding: 0 6px; border-radius: 4px; font: 600 12px/20px var(--font-body); background: #e7f3e8; color: #095212; }
+.badge--warn { background: #fcecee; color: #910311; }
+
+.note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #feede0;
+  color: #72350a;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Inputs */
+.mfield { display: flex; flex-direction: column; gap: 4px; }
+.mfield__label { font: 600 16px/24px var(--font-body); }
+.input, .select {
+  width: 100%;
+  height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  background: var(--surface);
+  font: 400 16px/24px var(--font-body);
+  color: var(--on-surface);
+}
+.input--sm { height: 36px; padding: 7px 10px; border-radius: 8px; font-size: 14px; line-height: 20px; }
+.input:focus, .select:focus { outline: 2px solid var(--on-surface); outline-offset: -1px; }
+.stepper { display: flex; gap: 8px; align-items: center; }
+.sq-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.sq-btn svg { width: 24px; height: 24px; }
+@media (hover: hover) { .sq-btn:hover { background: var(--surface-variant); } }
+.stepper__value { min-width: 48px; text-align: center; font-weight: 600; }
+
+/* Narrow screens: stack the board above the drawer (desktop is the focus of this trial) */
+@media (max-width: 1023px) {
+  .maker { flex-direction: column; height: auto; }
+  .maker__stage { padding: 16px; }
+  .board { min-height: 380px; }
+  .drawer { width: 100%; border-left: 0; border-top: 1px solid var(--outline-variant); }
+  .drawer__body { overflow: visible; }
+  .opts-grid { grid-template-columns: repeat(auto-fill, 92px); }
+}
