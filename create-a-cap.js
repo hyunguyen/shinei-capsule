@@ -16,9 +16,9 @@
   // ------------------------------------------------------------------
   const HUE_NAMES = { gray: "Gray", indigo: "Indigo", blue: "Blue", purple: "Purple", red: "Red", orange: "Orange", yellow: "Yellow", lime: "Lime", green: "Green" };
   // Cap colours are a compact list: 4 shades (20–50) per hue, and White (05), Gray (10), Black (50) in gray.
-  // Detail colours come from the whole scale (01–90, no pure white or black), but only the shades within
-  // 20 steps of the cap colour (tone on tone), never the cap colour itself.
-  const MAX_GAP = 20;
+  // Detail colours come from the whole scale (01–90, no pure white or black), but only the shades at
+  // least 20 steps away from the cap colour, so details stand out on the cap.
+  const MIN_GAP = 20;
   const CAP_ROWS = [["gray", [5, 10, 50]], ...D.hues.filter((h) => h !== "gray").map((h) => [h, [20, 30, 40, 50]])];
   const GRAY_NAMES = { 5: "White", 10: "Gray", 50: "Black" };
   const DETAIL_OPTIONS = D.hues.flatMap((h) => D.steps.map((st) => `${h}/${st}`));
@@ -38,7 +38,7 @@
     const x = lum(hex(a)), y = lum(hex(b));
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
-  const allowed = (c, cap = state.cap) => c !== cap && Math.abs(stepOf(c) - stepOf(cap)) <= MAX_GAP;
+  const allowed = (c, cap = state.cap) => Math.abs(stepOf(c) - stepOf(cap)) >= MIN_GAP;
 
   // The closest allowed colour to `c`: the nearest shade of the same hue first, then the nearest shade of any hue.
   function nearestAllowed(c) {
@@ -66,10 +66,10 @@
   const state = {
     tab: "cap",
     cap: "gray/10",
-    icon: { name: "sheep-2", style: "Fill", color: "blue/30" },
-    text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "blue/30" },
-    ring: { type: "Double", color: "blue/30" },
-    accents: { type: "Side stars", color: "blue/30" },
+    icon: { name: "sheep-2", style: "Fill", color: "blue/50" },
+    text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "blue/50" },
+    ring: { type: "Double", color: "blue/50" },
+    accents: { type: "Side stars", color: "blue/50" },
     iconQuery: "",
     adjusted: [],
   };
@@ -228,8 +228,8 @@
       info = `<div class="contrast">Cap color: <b>${capName(cur)}</b></div>`;
       if (state.adjusted.length) info += `<p class="note">To keep enough contrast, we changed: ${state.adjusted.map(esc).join(", ")}.</p>`;
     }
-    const hint = layer === "cap" ? "Pick the cap color first. Details then use colors within 20 steps of it."
-      : "Shades within 20 steps of the cap color.";
+    const hint = layer === "cap" ? "Pick the cap color first. Details then use colors at least 20 steps away from it."
+      : "Shades at least 20 steps away from the cap color.";
     return sec("Color", `<div class="sw-rows">${rows}</div>${info}`, hint);
   }
 
