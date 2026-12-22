@@ -15,20 +15,20 @@
   // Palette and contrast rules
   // ------------------------------------------------------------------
   const HUE_NAMES = { gray: "Gray", indigo: "Indigo", blue: "Blue", purple: "Purple", red: "Red", orange: "Orange", yellow: "Yellow", lime: "Lime", green: "Green" };
-  // A compact colour list: 4 shades (20–50) per hue. Gray has White (05), Gray (10) and Black (50).
-  // Details may also use pure white and black. Every detail must sit within 20 steps of the cap colour
-  // (tone on tone), and can't be the cap colour itself.
+  // Cap colours are a compact list: 4 shades (20–50) per hue, and White (05), Gray (10), Black (50) in gray.
+  // Detail colours come from the whole scale (01–90, no pure white or black), but only the shades within
+  // 20 steps of the cap colour (tone on tone), never the cap colour itself.
   const MAX_GAP = 20;
-  const ROWS = [["gray", [5, 10, 50]], ...D.hues.filter((h) => h !== "gray").map((h) => [h, [20, 30, 40, 50]])];
+  const CAP_ROWS = [["gray", [5, 10, 50]], ...D.hues.filter((h) => h !== "gray").map((h) => [h, [20, 30, 40, 50]])];
   const GRAY_NAMES = { 5: "White", 10: "Gray", 50: "Black" };
-  const CAP_OPTIONS = ROWS.flatMap(([h, steps]) => steps.map((st) => `${h}/${st}`));
-  const DETAIL_OPTIONS = ["white", "black", ...CAP_OPTIONS];
+  const DETAIL_OPTIONS = D.hues.flatMap((h) => D.steps.map((st) => `${h}/${st}`));
 
   const stepOf = (c) => (c === "white" ? 0 : c === "black" ? 100 : +c.split("/")[1]);
   const hueOf = (c) => (c === "white" || c === "black" ? c : c.split("/")[0]);
   const hex = (c) => (c === "white" ? "#ffffff" : c === "black" ? "#000000" : D.palette[hueOf(c)][stepOf(c)]);
-  const swatchName = (c) => (c === "white" ? "Pure white" : c === "black" ? "Pure black" : hueOf(c) === "gray" ? GRAY_NAMES[stepOf(c)] : String(stepOf(c)));
+  const swatchName = (c, forCap) => (c === "white" ? "White" : c === "black" ? "Black" : forCap && hueOf(c) === "gray" ? GRAY_NAMES[stepOf(c)] : String(stepOf(c)).padStart(2, "0"));
   const colourName = (c) => (c === "white" || c === "black" ? swatchName(c) : `${HUE_NAMES[hueOf(c)]} ${String(stepOf(c)).padStart(2, "0")}`);
+  const capName = (c) => (hueOf(c) === "gray" && stepOf(c) !== 10 ? `${colourName(c)} (${GRAY_NAMES[stepOf(c)]})` : colourName(c));
 
   function lum(h) {
     const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
@@ -211,22 +211,25 @@
   // Colour section for the cap or a detail layer: one row per hue, 4 shades each.
   function colourSection(layer) {
     const cur = layer === "cap" ? state.cap : state[layer].color;
-    const isOk = (c) => layer === "cap" || allowed(c);
-    const sw = (c) => `<button class="sw" type="button" data-colour="${c}" data-layer="${layer}" aria-pressed="${c === cur}"${isOk(c) ? "" : " disabled"} title="${colourName(c)}" aria-label="${colourName(c)}"><i style="background:${hex(c)}"></i><span>${swatchName(c)}</span></button>`;
-    const row = (label, list) => `<div class="sw-row"><span class="sw-row__label">${label}</span><div class="sw-row__items">${list.map(sw).join("")}</div></div>`;
-    let rows = layer === "cap" ? "" : row("Basic", ["white", "black"]);
-    rows += ROWS.map(([h, steps]) => row(HUE_NAMES[h], steps.map((st) => `${h}/${st}`))).join("");
+    const forCap = layer === "cap";
+    const sw = (c) => `<button class="sw" type="button" data-colour="${c}" data-layer="${layer}" aria-pressed="${c === cur}" title="${colourName(c)}" aria-label="${colourName(c)}"><i style="background:${hex(c)}"></i><span>${swatchName(c, forCap)}</span></button>`;
+    const row = (label, list) => (list.length ? `<div class="sw-row"><span class="sw-row__label">${label}</span><div class="sw-row__items">${list.map(sw).join("")}</div></div>` : "");
+    let rows;
+    if (forCap) rows = CAP_ROWS.map(([h, steps]) => row(HUE_NAMES[h], steps.map((st) => `${h}/${st}`))).join("");
+    else {
+      rows = D.hues.map((h) => row(HUE_NAMES[h], D.steps.map((st) => `${h}/${st}`).filter((c) => allowed(c)))).join("");
+    }
 
     let info;
     if (layer !== "cap") {
       const r = ratio(cur, state.cap);
-      info = `<div class="contrast">${colourName(cur)} on ${colourName(state.cap)}: <b>${Math.abs(stepOf(cur) - stepOf(state.cap))} steps</b> · contrast ${r.toFixed(2)}:1</div>`;
+      info = `<div class="contrast">${colourName(cur)}: <b>${Math.abs(stepOf(cur) - stepOf(state.cap))} steps</b> from ${capName(state.cap)} · contrast ${r.toFixed(2)}:1</div>`;
     } else {
-      info = `<div class="contrast">Cap color: <b>${colourName(cur)}</b></div>`;
+      info = `<div class="contrast">Cap color: <b>${capName(cur)}</b></div>`;
       if (state.adjusted.length) info += `<p class="note">To keep enough contrast, we changed: ${state.adjusted.map(esc).join(", ")}.</p>`;
     }
     const hint = layer === "cap" ? "Pick the cap color first. Details then use colors within 20 steps of it."
-      : "Only colors within 20 steps of the cap color.";
+      : "Shades within 20 steps of the cap color.";
     return sec("Color", `<div class="sw-rows">${rows}</div>${info}`, hint);
   }
 
