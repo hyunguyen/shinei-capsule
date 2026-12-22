@@ -16,8 +16,9 @@
   // ------------------------------------------------------------------
   const HUE_NAMES = { gray: "Gray", indigo: "Indigo", blue: "Blue", purple: "Purple", red: "Red", orange: "Orange", yellow: "Yellow", lime: "Lime", green: "Green" };
   // A compact colour list: 4 shades (20–50) per hue. Gray has White (05), Gray (10) and Black (50).
-  // Details may also use pure white and black. Every detail must sit ≥ 20 steps from the cap colour.
-  const MIN_GAP = 20;
+  // Details may also use pure white and black. Every detail must sit within 20 steps of the cap colour
+  // (tone on tone), and can't be the cap colour itself.
+  const MAX_GAP = 20;
   const ROWS = [["gray", [5, 10, 50]], ...D.hues.filter((h) => h !== "gray").map((h) => [h, [20, 30, 40, 50]])];
   const GRAY_NAMES = { 5: "White", 10: "Gray", 50: "Black" };
   const CAP_OPTIONS = ROWS.flatMap(([h, steps]) => steps.map((st) => `${h}/${st}`));
@@ -37,15 +38,13 @@
     const x = lum(hex(a)), y = lum(hex(b));
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
-  const allowed = (c, cap = state.cap) => Math.abs(stepOf(c) - stepOf(cap)) >= MIN_GAP;
+  const allowed = (c, cap = state.cap) => c !== cap && Math.abs(stepOf(c) - stepOf(cap)) <= MAX_GAP;
 
-  // The closest allowed colour to `c`: the nearest shade of the same hue, otherwise the one with the most contrast.
+  // The closest allowed colour to `c`: the nearest shade of the same hue first, then the nearest shade of any hue.
   function nearestAllowed(c) {
     if (allowed(c)) return c;
-    const ok = DETAIL_OPTIONS.filter((o) => allowed(o));
-    const same = ok.filter((o) => hueOf(o) === hueOf(c)).sort((a, b) => Math.abs(stepOf(a) - stepOf(c)) - Math.abs(stepOf(b) - stepOf(c)));
-    if (same.length) return same[0];
-    return ok.sort((a, b) => ratio(b, state.cap) - ratio(a, state.cap))[0];
+    const score = (o) => (hueOf(o) === hueOf(c) ? 0 : 1000) + Math.abs(stepOf(o) - stepOf(c)) * 10 - ratio(o, state.cap);
+    return DETAIL_OPTIONS.filter((o) => allowed(o)).sort((a, b) => score(a) - score(b))[0];
   }
 
   // ------------------------------------------------------------------
@@ -67,10 +66,10 @@
   const state = {
     tab: "cap",
     cap: "gray/10",
-    icon: { name: "sheep-2", style: "Fill", color: "blue/50" },
-    text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "blue/50" },
-    ring: { type: "Double", color: "blue/50" },
-    accents: { type: "Side stars", color: "blue/50" },
+    icon: { name: "sheep-2", style: "Fill", color: "blue/30" },
+    text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "blue/30" },
+    ring: { type: "Double", color: "blue/30" },
+    accents: { type: "Side stars", color: "blue/30" },
     iconQuery: "",
     adjusted: [],
   };
@@ -221,14 +220,13 @@
     let info;
     if (layer !== "cap") {
       const r = ratio(cur, state.cap);
-      const lvl = r >= 7 ? "AAA" : r >= 4.5 ? "AA" : r >= 3 ? "3:1" : "Below 3:1";
-      info = `<div class="contrast">${colourName(cur)} on ${colourName(state.cap)}: <b>${r.toFixed(2)}:1</b> · ${Math.abs(stepOf(cur) - stepOf(state.cap))} steps<span class="badge${r < 3 ? " badge--warn" : ""}">${lvl}</span></div>`;
+      info = `<div class="contrast">${colourName(cur)} on ${colourName(state.cap)}: <b>${Math.abs(stepOf(cur) - stepOf(state.cap))} steps</b> · contrast ${r.toFixed(2)}:1</div>`;
     } else {
       info = `<div class="contrast">Cap color: <b>${colourName(cur)}</b></div>`;
       if (state.adjusted.length) info += `<p class="note">To keep enough contrast, we changed: ${state.adjusted.map(esc).join(", ")}.</p>`;
     }
-    const hint = layer === "cap" ? "Pick the cap color first. Details must then be at least 20 steps away from it."
-      : "Only colors at least 20 steps from the cap color.";
+    const hint = layer === "cap" ? "Pick the cap color first. Details then use colors within 20 steps of it."
+      : "Only colors within 20 steps of the cap color.";
     return sec("Color", `<div class="sw-rows">${rows}</div>${info}`, hint);
   }
 
@@ -375,6 +373,8 @@
     $("#footer-text").textContent = CFG.footerText;
   }
 
+  setCap(state.cap);
+  state.adjusted = [];
   render();
   // Re-fit the curved text once the web fonts arrive (widths change).
   if (document.fonts) document.fonts.ready.then(renderCap);
