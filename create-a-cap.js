@@ -216,7 +216,7 @@
     const list = layer === "cap"
       ? CAP_ROWS.flatMap(([h, steps]) => steps.map((st) => `${h}/${st}`))
       : D.hues.flatMap((h) => D.steps.map((st) => `${h}/${st}`)).filter((c) => allowed(c));
-    const grid = `<div class="sw-grid${layer === "cap" ? " sw-grid--cap" : ""}">${list.map(sw).join("")}</div>`;
+    const grid = `<div class="sw-grid">${list.map(sw).join("")}</div>`;
     return sec("Color", grid);
   }
 
