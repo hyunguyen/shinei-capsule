@@ -212,13 +212,11 @@
   function colourSection(layer) {
     const cur = layer === "cap" ? state.cap : state[layer].color;
     const sw = (c) => `<button class="sw" type="button" data-colour="${c}" data-layer="${layer}" aria-pressed="${c === cur}" title="${colourName(c)}" aria-label="${colourName(c)}" style="--c:${hex(c)}"></button>`;
-    let grid;
-    if (layer === "cap") {
-      grid = `<div class="sw-grid sw-grid--cap">${CAP_ROWS.map(([h, steps]) => steps.map((st) => sw(`${h}/${st}`)).join("") + (steps.length < 4 ? "<i></i>".repeat(4 - steps.length) : "")).join("")}</div>`;
-    } else {
-      // Palette order, one hue per row and one step per column; shades too close to the cap leave a gap.
-      grid = `<div class="sw-grid">${D.hues.map((h) => D.steps.map((st) => (allowed(`${h}/${st}`) ? sw(`${h}/${st}`) : "<i></i>")).join("")).join("")}</div>`;
-    }
+    // One continuous grid in palette order (hue by hue, light to dark).
+    const list = layer === "cap"
+      ? CAP_ROWS.flatMap(([h, steps]) => steps.map((st) => `${h}/${st}`))
+      : D.hues.flatMap((h) => D.steps.map((st) => `${h}/${st}`)).filter((c) => allowed(c));
+    const grid = `<div class="sw-grid${layer === "cap" ? " sw-grid--cap" : ""}">${list.map(sw).join("")}</div>`;
     return sec("Color", grid);
   }
 
