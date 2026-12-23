@@ -3,8 +3,9 @@
 
 .maker {
   display: flex;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - 80px - 88px);  /* full screen minus the header (80) and footer (88) */
+  height: calc(100dvh - 80px - 88px);
+  min-height: 560px;
 }
 
 /* ---------- Preview ---------- */
