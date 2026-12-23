@@ -296,7 +296,10 @@
   .board { height: 100%; }
   /* The cap and the save button sit in the part of the board above the sheet; JS sizes them. */
   .board__cap { top: var(--cap-top, 40px); width: var(--cap-size, 320px); height: var(--cap-size, 320px); margin: 0 0 0 calc(var(--cap-size, 320px) / -2); }
-  .save-btn { top: var(--save-top, 376px); }
+  /* Save as PNG: an icon-only 44px button in the board's top-right corner, so the cap gets the room */
+  .save-btn { top: 8px; left: auto; right: 8px; transform: none; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+  .save-btn svg { width: 24px; height: 24px; }
+  .save-btn span { display: none; }
 
   .drawer {
     position: absolute;
@@ -309,7 +312,12 @@
     border-radius: 24px 24px 0 0;
     box-shadow: 0 -2px 6px rgba(27, 27, 27, 0.06), 0 -8px 24px rgba(27, 27, 27, 0.1);
   }
-  .drawer__head { padding-top: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  /* Head: no title, the chips on one row that scrolls sideways */
+  .drawer__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .drawer .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -24px; padding: 0 24px; scrollbar-width: none; touch-action: pan-x; }
+  .drawer .chips::-webkit-scrollbar { display: none; }
+  .drawer .chip { flex: none; }
+  .drawer__head { gap: 8px; padding-top: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
   .drawer.is-dragging, .drawer.is-dragging .drawer__head { cursor: grabbing; }
   .sheet-grab { display: flex; justify-content: center; align-items: center; height: 20px; margin: 0 -24px -4px; }
   .sheet-grab::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--outline); }

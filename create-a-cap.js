@@ -456,16 +456,14 @@
     root.setProperty("--chrome", `${header.offsetHeight + footer.offsetHeight}px`);
   }
   // Mobile: fit the cap and the save button into the board above the sheet.
-  const LOGO_SPACE = 28, GAP = 16, SAVE_H = 52;
+  const LOGO_SPACE = 28, GAP = 16; // the save button sits in the corner on mobile
   function layoutStage() {
     if (!mobile.matches) { board.style.removeProperty("--cap-size"); return; }
     const b = board.getBoundingClientRect(), d = drawer.getBoundingClientRect();
     const room = Math.min(b.bottom, d.top) - b.top - LOGO_SPACE - GAP; // visible board height for the cap + button
-    const size = Math.round(Math.max(96, Math.min(320, b.width - 32, room - GAP - SAVE_H)));
-    const top = LOGO_SPACE + Math.max(0, (room - size - GAP - SAVE_H) / 2);
+    const size = Math.round(Math.max(96, Math.min(320, b.width - 32, room)));
     board.style.setProperty("--cap-size", `${size}px`);
-    board.style.setProperty("--cap-top", `${top}px`);
-    board.style.setProperty("--save-top", `${top + size + GAP}px`);
+    board.style.setProperty("--cap-top", `${LOGO_SPACE + Math.max(0, (room - size) / 2)}px`);
   }
   // Drag the sheet's head to resize it. The height is kept as a share of the page, so it
   // follows rotation and the browser bar; a drag that moved swallows the click it ends with.
@@ -479,11 +477,12 @@
   let drag = null;
   head.addEventListener("pointerdown", (e) => {
     if (!mobile.matches || e.button > 0) return;
-    drag = { id: e.pointerId, y: e.clientY, h: drawer.offsetHeight, moved: false };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, h: drawer.offsetHeight, moved: false };
   });
   window.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(e.clientX - drag.x) > Math.abs(dy) + 4) { drag = null; return; } // sideways: the chips scroll
     if (!drag.moved && Math.abs(dy) < 6) return;
     if (!drag.moved) { drag.moved = true; head.setPointerCapture(e.pointerId); drawer.classList.add("is-dragging"); }
     const { min, max } = sheetLimits();
