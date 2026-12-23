@@ -465,42 +465,72 @@
     board.style.setProperty("--cap-size", `${size}px`);
     board.style.setProperty("--cap-top", `${LOGO_SPACE + Math.max(0, (room - size) / 2)}px`);
   }
-  // Drag the sheet's head to resize it. The height is kept as a share of the page, so it
-  // follows rotation and the browser bar; a drag that moved swallows the click it ends with.
-  let share = 0.5;
+  // Drag the sheet's head to resize it. On release it settles on the nearest of three stops:
+  // low (just the chips), middle (50%) and high (85%); a quick flick goes one stop that way.
+  // A tap on the grab bar toggles low and middle. A drag that moved swallows its click.
+  const STOPS = { high: 0.85, mid: 0.5 };
+  let stop = "mid";
   const sheetLimits = () => ({ min: head.offsetHeight, max: maker.clientHeight - 24 });
+  const stopHeight = (name) => {
+    const { min, max } = sheetLimits();
+    return name === "low" ? min : Math.round(Math.min(max, Math.max(min, STOPS[name] * maker.clientHeight)));
+  };
   function applySheet() {
     if (!mobile.matches) { drawer.style.height = ""; return; }
-    const { min, max } = sheetLimits();
-    drawer.style.height = `${Math.round(Math.min(max, Math.max(min, share * maker.clientHeight)))}px`;
+    drawer.style.height = `${stopHeight(stop)}px`;
+  }
+  function settle(name) {
+    stop = name;
+    drawer.classList.add("is-snapping");
+    applySheet();
+    clearTimeout(settle.t);
+    settle.t = setTimeout(() => drawer.classList.remove("is-snapping"), 380);
   }
   let drag = null;
   head.addEventListener("pointerdown", (e) => {
     if (!mobile.matches || e.button > 0) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, h: drawer.offsetHeight, moved: false };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, h: drawer.offsetHeight, moved: false, v: 0, t: e.timeStamp, ly: e.clientY };
   });
   window.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(e.clientX - drag.x) > Math.abs(dy) + 4) { drag = null; return; } // sideways: the chips scroll
     if (!drag.moved && Math.abs(dy) < 6) return;
-    if (!drag.moved) { drag.moved = true; head.setPointerCapture(e.pointerId); drawer.classList.add("is-dragging"); }
+    if (!drag.moved) { drag.moved = true; head.setPointerCapture(e.pointerId); drawer.classList.remove("is-snapping"); drawer.classList.add("is-dragging"); }
+    const dt = e.timeStamp - drag.t;
+    if (dt > 0) drag.v = 0.7 * ((e.clientY - drag.ly) / dt) + 0.3 * drag.v; // px/ms, + = downward
+    drag.t = e.timeStamp; drag.ly = e.clientY;
     const { min, max } = sheetLimits();
-    const h = Math.min(max, Math.max(min, drag.h - dy));
-    share = h / maker.clientHeight;
-    drawer.style.height = `${h}px`;
+    drawer.style.height = `${Math.min(max, Math.max(min, drag.h - dy))}px`;
     layoutStage();
   });
+  const ORDER = ["low", "mid", "high"];
   const endDrag = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (drag.moved) dragEnded = Date.now();
-    drawer.classList.remove("is-dragging");
+    const d = drag;
     drag = null;
+    drawer.classList.remove("is-dragging");
+    if (!d.moved) return;
+    dragEnded = Date.now();
+    const h = drawer.offsetHeight;
+    let name;
+    if (Math.abs(d.v) > 0.5 && e.timeStamp - d.t < 100) {
+      // flick: the next stop past the current height in the flick's direction
+      const up = d.v < 0;
+      const list = up ? ORDER : [...ORDER].reverse();
+      name = list.find((s) => (up ? stopHeight(s) > h + 4 : stopHeight(s) < h - 4)) || list[list.length - 1];
+    } else {
+      name = ORDER.reduce((a, s) => (Math.abs(stopHeight(s) - h) < Math.abs(stopHeight(a) - h) ? s : a));
+    }
+    settle(name);
   };
   window.addEventListener("pointerup", endDrag);
   window.addEventListener("pointercancel", endDrag);
   let dragEnded = 0;
-  head.addEventListener("click", (c) => { if (Date.now() - dragEnded < 350) { c.stopPropagation(); c.preventDefault(); } }, true);
+  head.addEventListener("click", (c) => {
+    if (Date.now() - dragEnded < 350) { c.stopPropagation(); c.preventDefault(); return; }
+    if (mobile.matches && c.target.closest(".sheet-grab")) settle(stop === "low" ? "mid" : "low");
+  }, true);
 
   const relayout = () => { measureChrome(); applySheet(); layoutStage(); };
   new ResizeObserver(relayout).observe(document.body);
