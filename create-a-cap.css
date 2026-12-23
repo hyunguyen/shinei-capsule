@@ -218,7 +218,7 @@
 .inbox--select select { appearance: none; -webkit-appearance: none; padding: 10px 44px 10px 12px; cursor: pointer; }
 .inbox--select svg { position: absolute; right: 12px; pointer-events: none; }
 .inbox--sm { height: 36px; padding: 8px 10px; }
-.inbox--sm svg { width: 20px; height: 20px; }
+.inbox--sm svg, .inbox--sm .clear-btn { width: 20px; height: 20px; }
 .inbox--sm input { font-size: 14px; line-height: 20px; }
 .inbox--sm input::-webkit-search-cancel-button { display: none; }
 .clear-btn {

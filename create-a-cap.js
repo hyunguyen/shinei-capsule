@@ -229,6 +229,7 @@
     chevron: "M17.29 8.29a1 1 0 0 1 1.42 1.42l-6 6a1 1 0 0 1-1.42 0l-6-6a1 1 0 0 1 1.42-1.42L12 13.59l5.29-5.3Z",
     chevron20: "M14.41 6.91a.83.83 0 0 1 1.18 1.18l-5 5a.83.83 0 0 1-1.18 0l-5-5a.83.83 0 0 1 1.18-1.18L10 11.32l4.41-4.41Z",
     search: "M9.17 1.67a7.5 7.5 0 0 1 5.86 12.18l3.06 3.06a.83.83 0 0 1-1.18 1.18l-3.06-3.06A7.5 7.5 0 1 1 9.17 1.67Zm0 1.66a5.83 5.83 0 1 0 0 11.67 5.83 5.83 0 0 0 0-11.67Z",
+    remove20: "M14.41 4.41a.83.83 0 0 1 1.18 1.18L11.18 10l4.41 4.41a.83.83 0 0 1-1.18 1.18L10 11.18l-4.41 4.41a.83.83 0 0 1-1.18-1.18L8.82 10 4.41 5.59a.83.83 0 0 1 1.18-1.18L10 8.82l4.41-4.41Z",
     remove: "M17.29 5.29a1 1 0 0 1 1.42 1.42L13.41 12l5.3 5.29a1 1 0 0 1-1.42 1.42L12 13.41l-5.29 5.3a1 1 0 0 1-1.42-1.42L10.59 12l-5.3-5.29a1 1 0 0 1 1.42-1.42L12 10.59l5.29-5.3Z",
     minus: "M19 10a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2h14Z",
     plus: "M12 4a1 1 0 0 1 1 1v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5a1 1 0 0 1 1-1Z",
@@ -293,15 +294,21 @@
 
   const field = (id, label, value) =>
     `<div class="mfield"><label class="mfield__label" for="${id}">${label}</label><div class="inbox"><input id="${id}" maxlength="24" placeholder="Input text content" value="${esc(value)}" autocomplete="off"><button class="clear-btn" type="button" data-clear="${id}" aria-label="Clear ${label.toLowerCase()}"${value ? "" : " hidden"}>${svg24(ICON.remove)}</button></div></div>`;
+  const smallField = (id, label, value) =>
+    `<div class="inbox inbox--sm"><input id="${id}" maxlength="24" placeholder="Input text content" aria-label="${label}" value="${esc(value)}" autocomplete="off"><button class="clear-btn" type="button" data-clear="${id}" aria-label="Clear ${label.toLowerCase()}"${value ? "" : " hidden"}>${svg20(ICON.remove20)}</button></div>`;
   function textPanel() {
     const t = state.text;
     const sizeBtn = (n, d, label, dis) => `<button class="sq-btn" type="button" data-size="${n}" aria-label="${label}"${dis ? " disabled" : ""}>${svg24(d)}</button>`;
     const types = sec("Type", `<div class="ogrid ogrid--3">${TEXT_TYPES.map(([k, l]) => bigOpt(`data-ttype="${k}"`, k === t.type, textArt(k), l)).join("")}</div>`);
     if (t.type === "none") return types;
-    return sec("Font", `<div class="inbox inbox--select"><select id="font" aria-label="Font">${Object.keys(FONTS).map((f) => `<option${f === t.font ? " selected" : ""}>${f}</option>`).join("")}</select>${svg24(ICON.chevron)}</div>`)
+    // Figma order: Type, Font, Font size, Content. One line of text gets one small field with no label.
+    const one = t.type === "top" ? ["t-top", "Top text content", t.top] : ["t-bottom", "Bottom text content", t.bottom];
+    const content = t.type === "both"
+      ? `<div class="mfields">${field("t-top", "Top text content", t.top)}${field("t-bottom", "Bottom text content", t.bottom)}</div>`
+      : smallField(...one);
+    return types + sec("Font", `<div class="inbox inbox--select"><select id="font" aria-label="Font">${Object.keys(FONTS).map((f) => `<option${f === t.font ? " selected" : ""}>${f}</option>`).join("")}</select>${svg24(ICON.chevron)}</div>`)
       + sec("Font size", `<div class="stepper">${sizeBtn(-1, ICON.minus, "Smaller", t.size <= FONT_SIZE.min)}<span class="stepper__value" aria-live="polite">${t.size}</span>${sizeBtn(1, ICON.plus, "Bigger", t.size >= FONT_SIZE.max)}${sizeBtn(0, ICON.reset, "Reset size", false)}</div>`)
-      + types
-      + sec("Content", `<div class="mfields">${t.type !== "bottom" ? field("t-top", "Top text content", t.top) : ""}${t.type !== "top" ? field("t-bottom", "Bottom text content", t.bottom) : ""}</div>`);
+      + sec("Content", content);
   }
 
   function renderPanel() {
