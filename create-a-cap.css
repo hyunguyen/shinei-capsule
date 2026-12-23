@@ -254,7 +254,7 @@
 .sq-btn:not(:disabled):active { background: var(--outline-variant); }
 .sq-btn:disabled { cursor: default; opacity: 0.4; }
 .stepper__value { width: 30px; text-align: center; font: 600 16px/24px var(--font-body); }
-.stepper__value--pct { width: 48px; }
+.stepper__value--pct { width: 56px; }
 
 /* View more: text button with an underline and a chevron */
 .more-btn {
