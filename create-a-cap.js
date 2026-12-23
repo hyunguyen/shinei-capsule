@@ -45,9 +45,9 @@
   };
   const ICONS = Object.keys(D.icons);
   const ICONS_SHOWN = 10;
-  const RINGS = ["Double", "Single", "Dotted", "Zigzag", "Band"];
-  const ACCENTS = ["Side stars", "Star ring", "Side dots", "Year"];
-  const TEXT_TYPES = [["both", "Top & Bottom"], ["top", "Top"], ["bottom", "Bottom"]];
+  const RINGS = ["None", "Single", "Double", "Dotted", "Zigzag", "Band"];
+  const ACCENTS = ["None", "Side stars", "Side dots", "Year"];
+  const TEXT_TYPES = [["none", "None"], ["both", "Top & Bottom"], ["top", "Top"], ["bottom", "Bottom"]];
   const FONT_SIZE = { min: 9, max: 15, base: 12 };
   const LAYERS = [["ring", "Inner ring color"], ["icon", "Icon color"], ["text", "Text color"], ["accents", "Accents color"]];
 
@@ -110,6 +110,7 @@
     // letter-spacing adds space after the last glyph, so shift by half of it to stay centred
     const offTop = (Math.PI * rTop / 2 + ls / 2).toFixed(2), offBot = (ARC / 2 + ls / 2).toFixed(2);
     let s = `<path id="${ids}-top" d="${arc(rTop, 1)}" fill="none"/><path id="${ids}-bot" d="${arc(R_TEXT, 0)}" fill="none"/>`;
+    if (t.type === "none") return "";
     if (t.type !== "bottom" && t.top) s += `<text class="cap-text" data-r="${rTop.toFixed(2)}" ${attrs}><textPath href="#${ids}-top" startOffset="${offTop}" text-anchor="middle">${esc(t.top)}</textPath></text>`;
     if (t.type !== "top" && t.bottom) s += `<text class="cap-text" ${attrs}><textPath href="#${ids}-bot" startOffset="${offBot}" text-anchor="middle">${esc(t.bottom)}</textPath></text>`;
     return s;
@@ -134,6 +135,11 @@
     }
     return out.join("");
   })();
+
+  // Without an inner ring (Figma "Cap content / Has inner ring=False") the accents, text and icon
+  // grow from their 100-unit box to 124 units, and the text goes from 12 to 14 at that scale.
+  const NO_RING = { scale: 1.24, text: 14 / 12 };
+  const textSize = () => (state.ring.type === "None" ? (state.text.size * NO_RING.text) / NO_RING.scale : state.text.size);
 
   function capSVG() {
     const cap = hex(state.cap);
@@ -160,9 +166,11 @@
 <g clip-path="url(#clip-top)">
   <rect x="8" y="8" width="144" height="144" fill="${cap}"/>
   ${ringShapes(s.ring.type, hex(colourOf("ring")))}
+  <g${s.ring.type === "None" ? ` transform="translate(80 80) scale(${NO_RING.scale}) translate(-80 -80)"` : ""}>
   ${accentShapes(s.accents.type, hex(colourOf("accents")))}
-  ${textShapes(s.text, hex(colourOf("text")))}
+  ${textShapes(s.ring.type === "None" ? { ...s.text, size: textSize() } : s.text, hex(colourOf("text")))}
   ${iconShapes(s.icon.name, s.icon.style, hex(colourOf("icon")))}
+  </g>
   <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark2)"/></g>
   <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light2)"/></g>
   <g style="mix-blend-mode:overlay" fill="#fff">${METAL}</g>
@@ -175,7 +183,7 @@
   function fitText(svg) {
     for (const t of svg.querySelectorAll(".cap-text")) {
       const max = Math.PI * (+t.dataset.r || R_TEXT) * 0.7;
-      let size = state.text.size;
+      let size = textSize();
       for (let i = 0; i < 40 && t.getComputedTextLength() > max && size > 5; i++) {
         size -= 0.5;
         t.setAttribute("font-size", size);
@@ -228,9 +236,9 @@
   const opt = (attrs, pressed, inner) => `<button class="copt" type="button" ${attrs} aria-pressed="${pressed}">${inner}</button>`;
   const bigOpt = (attrs, pressed, art, label) => opt(attrs, pressed, `<span class="copt__img"><span>${art}</span></span><span class="copt__label">${esc(label)}</span>`);
 
-  const ringArt = (type) => `<svg viewBox="18 18 124 124">${ringShapes(type, INK)}</svg>`;
-  const accentArt = (type) => `<svg viewBox="30 30 100 100">${accentShapes(type, INK)}</svg>`;
-  const textArt = (type) => `<svg viewBox="30 30 100 100">${textShapes({ font: "Inter", size: 20, type, top: "Text", bottom: "Text" }, INK, `ta-${type}`)}</svg>`;
+  const ringArt = (type) => type === "None" ? `<svg viewBox="0 0 58 58"></svg>` : `<svg viewBox="18 18 124 124">${ringShapes(type, INK)}</svg>`;
+  const accentArt = (type) => type === "None" ? `<svg viewBox="0 0 58 58"></svg>` : `<svg viewBox="30 30 100 100">${accentShapes(type, INK)}</svg>`;
+  const textArt = (type) => type === "none" ? `<svg viewBox="0 0 58 58"></svg>` : `<svg viewBox="30 30 100 100">${textShapes({ font: "Inter", size: 20, type, top: "Text", bottom: "Text" }, INK, `ta-${type}`)}</svg>`;
   const iconArt = (name, style) => `<svg viewBox="0 0 48 48">${iconShapes(name, style, INK, { x: 0, y: 0, size: 48 })}</svg>`;
 
   // A colour grid: 5 per row, 52 × 30 items with a 44 × 22 swatch
@@ -239,13 +247,15 @@
     return `<div class="ogrid ogrid--5">${list.map((c) => opt(`data-colour="${c}" data-target="${target}" title="${colourName(c)}" aria-label="${colourName(c)}"`, c === cur, `<span class="copt__color" style="--c:${hex(c)}"></span>`)).join("")}</div>`;
   }
 
+  // Parts set to None have no colour to pick
+  const inUse = (layer) => (layer === "ring" ? state.ring.type !== "None" : layer === "accents" ? state.accents.type !== "None" : layer === "text" ? state.text.type !== "none" : true);
   function colorPanel() {
     const details = DETAIL_COLOURS.filter((c) => allowed(c));
     let html = sec("Cap color", colourGrid("cap", CAP_COLOURS, state.cap));
     const toggle = `<div class="share"><span id="share-label">Inner ring, icon, text and accents share the same color</span><button class="switch" type="button" role="switch" id="share" aria-checked="${state.shared}" aria-labelledby="share-label"></button></div>`;
     if (state.shared) return html + sec("", toggle + colourGrid("shared", details, state.sharedColor));
     html += sec("", toggle);
-    for (const [layer, title] of LAYERS) html += sec(title, colourGrid(layer, details, state[layer].color));
+    for (const [layer, title] of LAYERS) if (inUse(layer)) html += sec(title, colourGrid(layer, details, state[layer].color));
     return html;
   }
 
@@ -269,9 +279,11 @@
   function textPanel() {
     const t = state.text;
     const sizeBtn = (n, d, label, dis) => `<button class="sq-btn" type="button" data-size="${n}" aria-label="${label}"${dis ? " disabled" : ""}>${svg24(d)}</button>`;
+    const types = sec("Type", `<div class="ogrid ogrid--3">${TEXT_TYPES.map(([k, l]) => bigOpt(`data-ttype="${k}"`, k === t.type, textArt(k), l)).join("")}</div>`);
+    if (t.type === "none") return types;
     return sec("Font", `<div class="inbox inbox--select"><select id="font" aria-label="Font">${Object.keys(FONTS).map((f) => `<option${f === t.font ? " selected" : ""}>${f}</option>`).join("")}</select>${svg24(ICON.chevron)}</div>`)
       + sec("Font size", `<div class="stepper">${sizeBtn(-1, ICON.minus, "Smaller", t.size <= FONT_SIZE.min)}<span class="stepper__value" aria-live="polite">${t.size}</span>${sizeBtn(1, ICON.plus, "Bigger", t.size >= FONT_SIZE.max)}${sizeBtn(0, ICON.reset, "Reset size", false)}</div>`)
-      + sec("Type", `<div class="ogrid ogrid--3">${TEXT_TYPES.map(([k, l]) => bigOpt(`data-ttype="${k}"`, k === t.type, textArt(k), l)).join("")}</div>`)
+      + types
       + sec("Content", `<div class="mfields">${t.type !== "bottom" ? field("t-top", "Top text content", t.top) : ""}${t.type !== "top" ? field("t-bottom", "Bottom text content", t.bottom) : ""}</div>`);
   }
 
