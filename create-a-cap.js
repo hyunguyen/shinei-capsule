@@ -120,6 +120,21 @@
   // "Metal shading": Figma's angular gradient, drawn as thin wedges. It starts at the bottom
   // of the cap and runs clockwise, with two soft white highlights.
   const METAL_STOPS = [[0, 0], [0.0484, 0], [0.1538, 0.4], [0.2491, 0], [0.5474, 0], [0.6478, 0.4], [0.7482, 0], [1, 0]];
+  // Smooth version: the same angular gradient painted once on a canvas (conic gradient), used as an
+  // image. The wedges below are only the fallback for browsers without createConicGradient.
+  const METAL_IMG = (() => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 576;
+      const g = c.getContext("2d");
+      if (!g.createConicGradient) return "";
+      const grad = g.createConicGradient(Math.PI / 2, 288, 288); // starts at the bottom, runs clockwise
+      for (const [t, a] of METAL_STOPS) grad.addColorStop(t, `rgba(255,255,255,${a})`);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 576, 576);
+      return c.toDataURL("image/png");
+    } catch (_) { return ""; }
+  })();
   const METAL = (() => {
     const n = 240, out = [];
     const alphaAt = (t) => {
@@ -174,7 +189,7 @@
   </g>
   <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark2)"/></g>
   <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light2)"/></g>
-  <g style="mix-blend-mode:overlay" fill="#fff">${METAL}</g>
+  ${METAL_IMG ? `<image href="${METAL_IMG}" x="8" y="8" width="144" height="144" style="mix-blend-mode:overlay"/>` : `<g style="mix-blend-mode:overlay" fill="#fff">${METAL}</g>`}
 </g>
 <rect width="160" height="160" clip-path="url(#clip-crown)" fill="url(#p-noise)" style="mix-blend-mode:overlay"/>
 </svg>`;
