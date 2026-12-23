@@ -113,7 +113,7 @@
     let s = `<path id="${ids}-top" d="${arc(rTop, 1)}" fill="none"/><path id="${ids}-bot" d="${arc(R_TEXT, 0)}" fill="none"/>`;
     if (t.type === "none") return "";
     // A single line runs round the whole circle, centred at the top (top text) or the bottom
-    // (bottom text); its two ends meet on the opposite side. Shrinks to fit 94% of the circle.
+    // (bottom text); its two ends meet on the opposite side. Text that does not fit is hidden.
     if (t.type === "top" || t.type === "bottom") {
       const top = t.type === "top";
       const r = top ? rTop : R_TEXT;
@@ -122,10 +122,10 @@
         : `M80 ${80 - r} A${r} ${r} 0 0 0 80 ${80 + r} A${r} ${r} 0 0 0 80 ${80 - r}`;
       const txt = top ? t.top : t.bottom;
       if (!txt) return "";
-      return `<path id="${ids}-ring" d="${d}" fill="none"/><text class="cap-text" data-max="${(2 * Math.PI * r * 0.94).toFixed(2)}" ${attrs}><textPath href="#${ids}-ring" startOffset="${(Math.PI * r + ls / 2).toFixed(2)}" text-anchor="middle">${esc(txt)}</textPath></text>`;
+      return `<path id="${ids}-ring" d="${d}" fill="none"/><text class="cap-text" data-max="${(2 * Math.PI * r * 0.97).toFixed(2)}" ${attrs}><textPath href="#${ids}-ring" startOffset="${(Math.PI * r + ls / 2).toFixed(2)}" text-anchor="middle">${esc(txt)}</textPath></text>`;
     }
-    if (t.type !== "bottom" && t.top) s += `<text class="cap-text" data-r="${rTop.toFixed(2)}" ${attrs}><textPath href="#${ids}-top" startOffset="${offTop}" text-anchor="middle">${esc(t.top)}</textPath></text>`;
-    if (t.type !== "top" && t.bottom) s += `<text class="cap-text" ${attrs}><textPath href="#${ids}-bot" startOffset="${offBot}" text-anchor="middle">${esc(t.bottom)}</textPath></text>`;
+    if (t.type !== "bottom" && t.top) s += `<text class="cap-text" data-max="${(Math.PI * rTop).toFixed(2)}" ${attrs}><textPath href="#${ids}-top" startOffset="${offTop}" text-anchor="middle">${esc(t.top)}</textPath></text>`;
+    if (t.type !== "top" && t.bottom) s += `<text class="cap-text" data-max="${ARC.toFixed(2)}" ${attrs}><textPath href="#${ids}-bot" startOffset="${offBot}" text-anchor="middle">${esc(t.bottom)}</textPath></text>`;
     return s;
   }
 
@@ -207,15 +207,16 @@
 </svg>`;
   }
 
-  // Long text: shrink it until it fits on its arc (about 125° of the circle), clear of the side accents.
-  function fitText(svg) {
+  // Text keeps its size. What does not fit on its path (the half circle for two lines, the whole
+  // circle for one) is hidden: the line is centred, so letters are dropped from both ends.
+  function clipText(svg) {
     for (const t of svg.querySelectorAll(".cap-text")) {
-      const max = +t.dataset.max || Math.PI * (+t.dataset.r || R_TEXT) * 0.7;
-      let size = textSize();
-      for (let i = 0; i < 40 && t.getComputedTextLength() > max && size > 5; i++) {
-        size -= 0.5;
-        t.setAttribute("font-size", size);
-        t.setAttribute("letter-spacing", (size * 0.41).toFixed(2));
+      const max = +t.dataset.max;
+      const tp = t.firstElementChild;
+      let str = tp.textContent;
+      for (let i = 0; str.length > 1 && t.getComputedTextLength() > max && i < 200; i++) {
+        str = i % 2 ? str.slice(1) : str.slice(0, -1);
+        tp.textContent = str;
       }
     }
   }
@@ -223,7 +224,7 @@
   const capEl = $("#cap");
   function renderCap() {
     capEl.innerHTML = capSVG();
-    fitText(capEl.firstElementChild);
+    clipText(capEl.firstElementChild);
   }
 
   // ------------------------------------------------------------------
