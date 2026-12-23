@@ -43,7 +43,8 @@
     Oswald: { family: "Oswald", weight: 600, css: "Oswald:wght@600" },
     Pacifico: { family: "Pacifico", weight: 400, css: "Pacifico" },
   };
-  const ICONS = Object.keys(D.icons);
+  const ICON_DATA = window.CAP_ICONS;
+  const ICONS = Object.keys(ICON_DATA);
   const ICONS_SHOWN = 10;
   const RINGS = ["None", "Single", "Double", "Dotted", "Zigzag", "Band"];
   const ACCENTS = ["None", "Side stars", "Side dots", "Year"];
@@ -56,7 +57,7 @@
     cap: "gray/10",
     shared: false,
     sharedColor: "gray/60",
-    icon: { name: "sheep-2", style: "Fill", color: "gray/90" },
+    icon: { name: "face-kiss", style: "Fill", color: "gray/90" },
     text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "gray/60" },
     ring: { type: "Double", color: "gray/60" },
     accents: { type: "Side stars", color: "gray/60" },
@@ -92,10 +93,10 @@
     return `<path transform="translate(${30 + a.x} ${30 + a.y})" d="${a.d}" fill="${fill}"${a.ev ? ' fill-rule="evenodd"' : ""}/>`;
   }
   function iconShapes(name, style, fill, box = { x: 55, y: 55, size: 50 }) {
-    const ic = D.icons[name][style];
+    const paths = ICON_DATA[name][style === "Outline" ? "O" : "F"];
     const k = box.size / 48;
     return `<g transform="translate(${box.x} ${box.y}) scale(${k})" fill="${fill}">` +
-      ic.p.map((p) => `<path transform="translate(${p.x} ${p.y})" d="${p.d}"${p.ev ? ' fill-rule="evenodd"' : ""}/>`).join("") + "</g>";
+      paths.map(([d, ev]) => `<path d="${d}"${ev ? ' fill-rule="evenodd"' : ""}/>`).join("") + "</g>";
   }
   // Curved text sits inside the r = 50 circle, as in Figma: the top line hangs from it
   // (cap height inward), the bottom line stands on it. Both are centred on their arc.
@@ -262,7 +263,8 @@
   function iconPanel() {
     const s = state;
     const q = s.iconQuery.trim().toLowerCase();
-    const matches = ICONS.filter((n) => !q || n.includes(q));
+    const words = q.split(/[\s-]+/).filter(Boolean);
+    const matches = ICONS.filter((n) => words.every((w) => n.includes(w) || (w.length > 2 && (ICON_DATA[n].c === "E" ? "emoji face" : "animal nature").includes(w))));
     const list = q || s.iconsOpen ? matches : matches.slice(0, ICONS_SHOWN);
     const search = `<label class="inbox inbox--sm">${svg20(ICON.search).replace('fill="currentColor"', 'fill="#5d5d5c"')}<input id="icon-search" type="search" placeholder="Search" value="${esc(s.iconQuery)}" aria-label="Search icons" autocomplete="off"></label>`;
     const grid = list.length
