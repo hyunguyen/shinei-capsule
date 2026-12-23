@@ -1,9 +1,9 @@
-// Create a cap — trial build.
+// Create a cap.
 // The cap is one SVG in a 160 × 160 box, built from the Figma "Cap" component:
 // crown + crimp shading, then the top face (cap colour, inner ring, accents, curved text, icon)
-// under the metal lighting layers. Colours come from the HUI DLS palette, and every detail
-// colour must sit far enough from the cap colour in palette steps:
-//   text and icon ≥ 50 steps (WCAG AA), inner ring and accents ≥ 40 steps (≥ 3:1).
+// under the metal lighting layers. Colours come from the HUI DLS palette.
+// Cap colours are a fixed list (as in Figma). Detail colours (inner ring, icon, text, accents) come
+// from the whole palette, steps 05–90, and must sit at least 20 palette steps away from the cap colour.
 (() => {
   "use strict";
   const D = window.CAP_DATA;
@@ -12,67 +12,58 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // ------------------------------------------------------------------
-  // Palette and contrast rules
+  // Palette
   // ------------------------------------------------------------------
+  const HUES = ["gray", "indigo", "blue", "purple", "green", "lime", "yellow", "orange", "red"];
   const HUE_NAMES = { gray: "Gray", indigo: "Indigo", blue: "Blue", purple: "Purple", red: "Red", orange: "Orange", yellow: "Yellow", lime: "Lime", green: "Green" };
-  // Cap colours are a compact list: 4 shades (20–50) per hue, and White (05), Gray (10), Black (50) in gray.
-  // Detail colours come from the whole scale (01–90, no pure white or black), but only the shades at
-  // least 20 steps away from the cap colour, so details stand out on the cap.
+  const CAP_COLOURS = HUES.flatMap((h) => (h === "gray" ? [5, 10, 20, 30, 50] : [10, 20, 30, 40, 50]).map((st) => `${h}/${st}`));
+  const DETAIL_STEPS = D.steps.filter((st) => st >= 5);
+  const DETAIL_COLOURS = HUES.flatMap((h) => DETAIL_STEPS.map((st) => `${h}/${st}`));
   const MIN_GAP = 20;
-  const CAP_ROWS = [["gray", [5, 10, 50]], ...D.hues.filter((h) => h !== "gray").map((h) => [h, [20, 30, 40, 50]])];
-  const GRAY_NAMES = { 5: "White", 10: "Gray", 50: "Black" };
-  const DETAIL_OPTIONS = D.hues.flatMap((h) => D.steps.map((st) => `${h}/${st}`));
 
-  const stepOf = (c) => (c === "white" ? 0 : c === "black" ? 100 : +c.split("/")[1]);
-  const hueOf = (c) => (c === "white" || c === "black" ? c : c.split("/")[0]);
-  const hex = (c) => (c === "white" ? "#ffffff" : c === "black" ? "#000000" : D.palette[hueOf(c)][stepOf(c)]);
-  const swatchName = (c, forCap) => (c === "white" ? "White" : c === "black" ? "Black" : forCap && hueOf(c) === "gray" ? GRAY_NAMES[stepOf(c)] : String(stepOf(c)).padStart(2, "0"));
-  const colourName = (c) => (c === "white" || c === "black" ? swatchName(c) : `${HUE_NAMES[hueOf(c)]} ${String(stepOf(c)).padStart(2, "0")}`);
-  const capName = (c) => (hueOf(c) === "gray" && stepOf(c) !== 10 ? `${colourName(c)} (${GRAY_NAMES[stepOf(c)]})` : colourName(c));
-
-  function lum(h) {
-    const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
-  }
-  function ratio(a, b) {
-    const x = lum(hex(a)), y = lum(hex(b));
-    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-  }
+  const stepOf = (c) => +c.split("/")[1];
+  const hueOf = (c) => c.split("/")[0];
+  const hex = (c) => D.palette[hueOf(c)][stepOf(c)];
+  const colourName = (c) => `${HUE_NAMES[hueOf(c)]} ${String(stepOf(c)).padStart(2, "0")}`;
   const allowed = (c, cap = state.cap) => Math.abs(stepOf(c) - stepOf(cap)) >= MIN_GAP;
-
-  // The closest allowed colour to `c`: the nearest shade of the same hue first, then the nearest shade of any hue.
+  // The closest allowed colour: the nearest shade of the same hue first, then of any hue.
   function nearestAllowed(c) {
     if (allowed(c)) return c;
-    const score = (o) => (hueOf(o) === hueOf(c) ? 0 : 1000) + Math.abs(stepOf(o) - stepOf(c)) * 10 - ratio(o, state.cap);
-    return DETAIL_OPTIONS.filter((o) => allowed(o)).sort((a, b) => score(a) - score(b))[0];
+    const score = (o) => (hueOf(o) === hueOf(c) ? 0 : 1000) + Math.abs(stepOf(o) - stepOf(c));
+    return DETAIL_COLOURS.filter((o) => allowed(o)).sort((a, b) => score(a) - score(b))[0];
   }
 
   // ------------------------------------------------------------------
   // State
   // ------------------------------------------------------------------
   const FONTS = {
-    Inter: { family: "Inter", weight: 700 },
-    "Baloo 2": { family: "'Baloo 2'", weight: 700 },
-    Lora: { family: "Lora", weight: 700 },
-    Oswald: { family: "Oswald", weight: 600 },
-    Pacifico: { family: "Pacifico", weight: 400 },
+    Inter: { family: "Inter", weight: 700, css: "Inter:wght@700" },
+    "Baloo 2": { family: "'Baloo 2'", weight: 700, css: "Baloo+2:wght@700" },
+    Lora: { family: "Lora", weight: 700, css: "Lora:wght@700" },
+    Oswald: { family: "Oswald", weight: 600, css: "Oswald:wght@600" },
+    Pacifico: { family: "Pacifico", weight: 400, css: "Pacifico" },
   };
   const ICONS = Object.keys(D.icons);
-  const RINGS = ["None", ...Object.keys(D.rings)];
-  const ACCENTS = ["None", ...Object.keys(D.accents)];
+  const ICONS_SHOWN = 10;
+  const RINGS = ["Double", "Single", "Dotted", "Zigzag", "Band"];
+  const ACCENTS = ["Side stars", "Star ring", "Side dots", "Year"];
   const TEXT_TYPES = [["both", "Top & Bottom"], ["top", "Top"], ["bottom", "Bottom"]];
   const FONT_SIZE = { min: 9, max: 15, base: 12 };
+  const LAYERS = [["ring", "Inner ring color"], ["icon", "Icon color"], ["text", "Text color"], ["accents", "Accents color"]];
 
   const state = {
-    tab: "cap",
+    tab: "color",
     cap: "gray/10",
-    icon: { name: "sheep-2", style: "Fill", color: "blue/50" },
-    text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "blue/50" },
-    ring: { type: "Double", color: "blue/50" },
-    accents: { type: "Side stars", color: "blue/50" },
+    shared: false,
+    sharedColor: "gray/60",
+    icon: { name: "sheep-2", style: "Fill", color: "gray/90" },
+    text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "gray/60" },
+    ring: { type: "Double", color: "gray/60" },
+    accents: { type: "Side stars", color: "gray/60" },
     iconQuery: "",
-    adjusted: [],
+    iconsOpen: false,
   };
+  const colourOf = (layer) => (state.shared ? state.sharedColor : state[layer].color);
 
   // ------------------------------------------------------------------
   // Cap SVG
@@ -168,10 +159,10 @@
 </g>
 <g clip-path="url(#clip-top)">
   <rect x="8" y="8" width="144" height="144" fill="${cap}"/>
-  ${ringShapes(s.ring.type, hex(s.ring.color))}
-  ${accentShapes(s.accents.type, hex(s.accents.color))}
-  ${textShapes(s.text, hex(s.text.color))}
-  ${iconShapes(s.icon.name, s.icon.style, hex(s.icon.color))}
+  ${ringShapes(s.ring.type, hex(colourOf("ring")))}
+  ${accentShapes(s.accents.type, hex(colourOf("accents")))}
+  ${textShapes(s.text, hex(colourOf("text")))}
+  ${iconShapes(s.icon.name, s.icon.style, hex(colourOf("icon")))}
   <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark2)"/></g>
   <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light2)"/></g>
   <g style="mix-blend-mode:overlay" fill="#fff">${METAL}</g>
@@ -200,78 +191,101 @@
   }
 
   // ------------------------------------------------------------------
-  // Drawer panels
+  // Drawer: tabs
   // ------------------------------------------------------------------
-  const panel = $("#panel");
-  const sec = (title, body, hint = "") => `<section class="msec"><h2 class="msec__title">${title}</h2>${hint ? `<p class="msec__hint">${hint}</p>` : ""}${body}</section>`;
-  const opt = (attrs, pressed, art, label = "", disabled = false) =>
-    `<button class="copt" type="button" ${attrs} aria-pressed="${pressed}"${disabled ? " disabled" : ""}>${art}${label ? `<span>${esc(label)}</span>` : ""}</button>`;
-  const INK = "#1b1b1b";
-
-  // Colour section for the cap or a detail layer: one row per hue, 4 shades each.
-  function colourSection(layer) {
-    const cur = layer === "cap" ? state.cap : state[layer].color;
-    const sw = (c) => `<button class="sw" type="button" data-colour="${c}" data-layer="${layer}" aria-pressed="${c === cur}" title="${colourName(c)}" aria-label="${colourName(c)}" style="--c:${hex(c)}"></button>`;
-    // One continuous grid in palette order (hue by hue, light to dark).
-    const list = layer === "cap"
-      ? CAP_ROWS.flatMap(([h, steps]) => steps.map((st) => `${h}/${st}`))
-      : D.hues.flatMap((h) => D.steps.map((st) => `${h}/${st}`)).filter((c) => allowed(c));
-    const grid = `<div class="sw-grid">${list.map(sw).join("")}</div>`;
-    return sec("Color", grid);
+  const svg20 = (d) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+  const svg24 = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+  const ICON = {
+    check: "M16.3 4.8a.9.9 0 0 1 0 1.3l-8 8a.9.9 0 0 1-1.3 0l-3.3-3.3a.9.9 0 1 1 1.3-1.3l2.6 2.7 7.4-7.4a.9.9 0 0 1 1.3 0Z",
+    color: "M10 .83c4.92 0 9.13 3.63 9.16 8.2v.28c-.15 2.88-2.55 5.18-5.46 5.18h-1.68a.54.54 0 0 0-.54.54v.02c0 .19.05.28.12.35l.04.04c.33.37.57.9.57 1.49 0 1.22-.95 2.24-2.21 2.24A9.18 9.18 0 0 1 .83 10 9.18 9.18 0 0 1 10 .83Zm0 1.67A7.52 7.52 0 0 0 2.5 10c0 4.12 3.38 7.5 7.5 7.5.29 0 .54-.23.54-.57a.6.6 0 0 0-.15-.39 1.9 1.9 0 0 1-.58-1.49 2.2 2.2 0 0 1 2.22-2.22h1.66c2.08 0 3.8-1.71 3.8-3.79l-.01-.32C17.27 5.37 14.05 2.5 10 2.5ZM5.42 9.17a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Zm9.16-1.67a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5ZM7.08 5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Zm4.17-.83a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z",
+    ring: "M10 .83a9.17 9.17 0 1 1 0 18.34A9.17 9.17 0 0 1 10 .83Zm0 1.67a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Z",
+    text: "M16.67 2.5c.46 0 .83.37.83.83v2.5a.83.83 0 0 1-1.67 0V4.17h-5v11.66h1.67a.83.83 0 0 1 0 1.67h-5a.83.83 0 0 1 0-1.67h1.67V4.17h-5v1.66a.83.83 0 0 1-1.67 0v-2.5l.01-.08A.83.83 0 0 1 3.33 2.5h13.34Z",
+    icon: "M10 .83c.32 0 .61.18.75.47l2.38 4.82 5.32.78a.83.83 0 0 1 .46 1.42l-3.85 3.75.91 5.3.01.12a.83.83 0 0 1-1.21.76L10 15.75l-4.76 2.5a.83.83 0 0 1-1.21-.88l.91-5.3L1.09 8.32a.83.83 0 0 1 .46-1.42l5.32-.78L9.25 1.3l.06-.1A.83.83 0 0 1 10 .83Zm-1.83 6.42a.83.83 0 0 1-.63.46l-4.08.6 2.96 2.88c.2.19.29.47.24.74l-.7 4.07 3.66-1.93.09-.04a.83.83 0 0 1 .68.04l3.66 1.93-.7-4.07a.83.83 0 0 1 .24-.74l2.96-2.88-4.09-.6a.83.83 0 0 1-.63-.46L10 3.55 8.17 7.25Z",
+    accents: "M10.1.84c.2.01.4.08.57.19l.08.06.08.06c.15.14.27.31.34.5l.03.1 1.32 5.12c.04.14.11.27.22.38.1.1.24.18.38.22l5.11 1.32.1.03c.19.07.36.19.5.34l.06.08.06.08a1.25 1.25 0 0 1-.72 1.88l-5.11 1.32a.83.83 0 0 0-.6.6l-1.32 5.12A1.25 1.25 0 0 1 10 19.17a1.25 1.25 0 0 1-1.2-.92L7.47 13.12a.83.83 0 0 0-.6-.6L1.76 11.2l-.02-.01-.1-.03a1.25 1.25 0 0 1-.8-1.07L.83 10l.01-.1c.02-.24.1-.46.25-.65l.06-.08c.16-.18.37-.3.6-.37l5.13-1.33.1-.03a.83.83 0 0 0 .5-.57l1.32-5.11A1.25 1.25 0 0 1 10 .83l.1.01ZM3.33 13.33c.43 0 .79.33.83.75v.09h.09c.42.04.74.4.74.83 0 .46-.37.83-.83.83a.83.83 0 1 1-1.67 0 .83.83 0 0 1 0-1.66c0-.46.38-.84.84-.84Zm5.76-6.04a2.6 2.6 0 0 1-1.8 1.8L3.75 10l3.54.91a2.6 2.6 0 0 1 1.8 1.8L10 16.25l.91-3.54a2.6 2.6 0 0 1 1.8-1.8L16.25 10l-3.54-.91a2.6 2.6 0 0 1-1.8-1.8L10 3.75l-.91 3.54Zm7.58-5.62c.46 0 .83.37.83.83v.83h.83a.83.83 0 0 1 0 1.67h-.83v.83a.83.83 0 0 1-1.67 0V5h-.83a.83.83 0 0 1 0-1.67h.83V2.5c0-.46.38-.83.84-.83Z",
+    chevron: "M17.29 8.29a1 1 0 0 1 1.42 1.42l-6 6a1 1 0 0 1-1.42 0l-6-6a1 1 0 0 1 1.42-1.42L12 13.59l5.29-5.3Z",
+    chevron20: "M14.41 6.91a.83.83 0 0 1 1.18 1.18l-5 5a.83.83 0 0 1-1.18 0l-5-5a.83.83 0 0 1 1.18-1.18L10 11.32l4.41-4.41Z",
+    search: "M9.17 1.67a7.5 7.5 0 0 1 5.86 12.18l3.06 3.06a.83.83 0 0 1-1.18 1.18l-3.06-3.06A7.5 7.5 0 1 1 9.17 1.67Zm0 1.66a5.83 5.83 0 1 0 0 11.67 5.83 5.83 0 0 0 0-11.67Z",
+    remove: "M17.29 5.29a1 1 0 0 1 1.42 1.42L13.41 12l5.3 5.29a1 1 0 0 1-1.42 1.42L12 13.41l-5.29 5.3a1 1 0 0 1-1.42-1.42L10.59 12l-5.3-5.29a1 1 0 0 1 1.42-1.42L12 10.59l5.29-5.3Z",
+    minus: "M19 10a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2h14Z",
+    plus: "M12 4a1 1 0 0 1 1 1v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5a1 1 0 0 1 1-1Z",
+    reset: "M12 2a10 10 0 1 1-10 10 1 1 0 1 1 2 0 8 8 0 1 0 8-8 8.4 8.4 0 0 0-6.05 2.46L5.41 7H8a1 1 0 0 1 0 2H3a1 1 0 0 1-1-1V3a1 1 0 0 1 2 0v2.59l.55-.56.4-.36A10 10 0 0 1 12 2Z",
+  };
+  const TABS = [["color", "Color"], ["ring", "Inner ring"], ["text", "Text"], ["icon", "Icon"], ["accents", "Accents"]];
+  const tabsEl = $("#tabs");
+  function renderTabs() {
+    tabsEl.innerHTML = TABS.map(([k, label]) => {
+      const on = k === state.tab;
+      return `<button class="chip" type="button" role="tab" data-tab="${k}" aria-pressed="${on}" aria-selected="${on}">${svg20(on ? ICON.check : ICON[k])}<span>${label}</span></button>`;
+    }).join("");
   }
 
-  const ringArt = (type) => type === "None"
-    ? `<svg viewBox="0 0 124 124"><circle cx="62" cy="62" r="58" fill="none" stroke="#c6c5c5" stroke-width="1.5" stroke-dasharray="4 6"/></svg>`
-    : `<svg viewBox="18.5 18.5 123 123">${ringShapes(type, INK)}</svg>`;
-  const accentArt = (type) => type === "None"
-    ? `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#c6c5c5" stroke-width="1.5" stroke-dasharray="4 6"/></svg>`
-    : `<svg viewBox="28 28 104 104">${accentShapes(type, INK)}</svg>`;
+  // ------------------------------------------------------------------
+  // Drawer: panels
+  // ------------------------------------------------------------------
+  const panel = $("#panel");
+  const INK = "#1b1b1b";
+  const sec = (title, body) => `<section class="msec">${title ? `<h2 class="msec__title">${title}</h2>` : ""}${body}</section>`;
+  const opt = (attrs, pressed, inner) => `<button class="copt" type="button" ${attrs} aria-pressed="${pressed}">${inner}</button>`;
+  const bigOpt = (attrs, pressed, art, label) => opt(attrs, pressed, `<span class="copt__img"><span>${art}</span></span><span class="copt__label">${esc(label)}</span>`);
+
+  const ringArt = (type) => `<svg viewBox="18 18 124 124">${ringShapes(type, INK)}</svg>`;
+  const accentArt = (type) => `<svg viewBox="30 30 100 100">${accentShapes(type, INK)}</svg>`;
+  const textArt = (type) => `<svg viewBox="30 30 100 100">${textShapes({ font: "Inter", size: 20, type, top: "Text", bottom: "Text" }, INK, `ta-${type}`)}</svg>`;
   const iconArt = (name, style) => `<svg viewBox="0 0 48 48">${iconShapes(name, style, INK, { x: 0, y: 0, size: 48 })}</svg>`;
-  const textArt = (type) =>
-    `<svg viewBox="24 24 112 112"><circle cx="80" cy="80" r="54" fill="none" stroke="#e2e2e1" stroke-width="1.5"/>${textShapes({ font: "Inter", size: 13, type, top: "Text", bottom: "Text" }, INK, `ta-${type}`)}</svg>`;
+
+  // A colour grid: 5 per row, 52 × 30 items with a 44 × 22 swatch
+  function colourGrid(target, list, cur) {
+    if (!list.length) return `<p class="msec__empty">No colour fits this cap.</p>`;
+    return `<div class="ogrid ogrid--5">${list.map((c) => opt(`data-colour="${c}" data-target="${target}" title="${colourName(c)}" aria-label="${colourName(c)}"`, c === cur, `<span class="copt__color" style="--c:${hex(c)}"></span>`)).join("")}</div>`;
+  }
+
+  function colorPanel() {
+    const details = DETAIL_COLOURS.filter((c) => allowed(c));
+    let html = sec("Cap color", colourGrid("cap", CAP_COLOURS, state.cap));
+    const toggle = `<div class="share"><span id="share-label">Inner ring, icon, text and accents share the same color</span><button class="switch" type="button" role="switch" id="share" aria-checked="${state.shared}" aria-labelledby="share-label"></button></div>`;
+    if (state.shared) return html + sec("", toggle + colourGrid("shared", details, state.sharedColor));
+    html += sec("", toggle);
+    for (const [layer, title] of LAYERS) html += sec(title, colourGrid(layer, details, state[layer].color));
+    return html;
+  }
+
+  function iconPanel() {
+    const s = state;
+    const q = s.iconQuery.trim().toLowerCase();
+    const matches = ICONS.filter((n) => !q || n.includes(q));
+    const list = q || s.iconsOpen ? matches : matches.slice(0, ICONS_SHOWN);
+    const search = `<label class="inbox inbox--sm">${svg20(ICON.search).replace('fill="currentColor"', 'fill="#5d5d5c"')}<input id="icon-search" type="search" placeholder="Search" value="${esc(s.iconQuery)}" aria-label="Search icons" autocomplete="off"></label>`;
+    const grid = list.length
+      ? `<div class="ogrid ogrid--5">${list.map((n) => opt(`data-icon="${n}" title="${n}" aria-label="${n}"`, n === s.icon.name, `<span class="copt__icon">${iconArt(n, s.icon.style)}</span>`)).join("")}</div>`
+      : `<p class="msec__empty">No icon matches “${esc(q)}”.</p>`;
+    const more = !q && matches.length > ICONS_SHOWN
+      ? `<button class="more-btn" type="button" id="icons-more" aria-expanded="${s.iconsOpen}">${s.iconsOpen ? "View less" : "View more"}${svg20(ICON.chevron20)}</button>` : "";
+    return sec("Type", search + grid + more)
+      + sec("Style", `<div class="ogrid ogrid--5">${["Fill", "Outline"].map((st) => opt(`data-style="${st}" title="${st}" aria-label="${st}"`, st === s.icon.style, `<span class="copt__icon">${iconArt(s.icon.name, st)}</span>`)).join("")}</div>`);
+  }
+
+  const field = (id, label, value) =>
+    `<div class="mfield"><label class="mfield__label" for="${id}">${label}</label><div class="inbox"><input id="${id}" maxlength="24" placeholder="Input text content" value="${esc(value)}" autocomplete="off"><button class="clear-btn" type="button" data-clear="${id}" aria-label="Clear ${label.toLowerCase()}"${value ? "" : " hidden"}>${svg24(ICON.remove)}</button></div></div>`;
+  function textPanel() {
+    const t = state.text;
+    const sizeBtn = (n, d, label, dis) => `<button class="sq-btn" type="button" data-size="${n}" aria-label="${label}"${dis ? " disabled" : ""}>${svg24(d)}</button>`;
+    return sec("Font", `<div class="inbox inbox--select"><select id="font" aria-label="Font">${Object.keys(FONTS).map((f) => `<option${f === t.font ? " selected" : ""}>${f}</option>`).join("")}</select>${svg24(ICON.chevron)}</div>`)
+      + sec("Font size", `<div class="stepper">${sizeBtn(-1, ICON.minus, "Smaller", t.size <= FONT_SIZE.min)}<span class="stepper__value" aria-live="polite">${t.size}</span>${sizeBtn(1, ICON.plus, "Bigger", t.size >= FONT_SIZE.max)}${sizeBtn(0, ICON.reset, "Reset size", false)}</div>`)
+      + sec("Type", `<div class="ogrid ogrid--3">${TEXT_TYPES.map(([k, l]) => bigOpt(`data-ttype="${k}"`, k === t.type, textArt(k), l)).join("")}</div>`)
+      + sec("Content", `<div class="mfields">${t.type !== "bottom" ? field("t-top", "Top text content", t.top) : ""}${t.type !== "top" ? field("t-bottom", "Bottom text content", t.bottom) : ""}</div>`);
+  }
 
   function renderPanel() {
     const s = state;
     let html = "";
-    if (s.tab === "cap") {
-      html = colourSection("cap");
-    } else if (s.tab === "icon") {
-      const q = s.iconQuery.trim().toLowerCase();
-      const list = ICONS.filter((n) => !q || n.includes(q));
-      const grid = list.length
-        ? list.map((n) => opt(`data-icon="${n}" title="${n}" aria-label="${n}"`, n === s.icon.name, `<span class="copt__art">${iconArt(n, s.icon.style)}</span>`)).join("")
-        : `<p class="msec__hint">No icon matches “${esc(q)}”.</p>`;
-      html = sec("Type", `<input class="input input--sm" id="icon-search" type="search" placeholder="Search" value="${esc(s.iconQuery)}" aria-label="Search icons"><div class="opts-grid">${grid}</div>`)
-        + sec("Style", `<div class="opts-grid">${["Fill", "Outline"].map((st) => opt(`data-style="${st}" title="${st}" aria-label="${st}"`, st === s.icon.style, `<span class="copt__art">${iconArt(s.icon.name, st)}</span>`)).join("")}</div>`)
-        + colourSection("icon");
-    } else if (s.tab === "text") {
-      html = sec("Font", `<select class="select" id="font">${Object.keys(FONTS).map((f) => `<option${f === s.text.font ? " selected" : ""}>${f}</option>`).join("")}</select>`)
-        + sec("Font size", `<div class="stepper"><button class="sq-btn" type="button" data-size="-1" aria-label="Smaller"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 11h16v2H4z"/></svg></button><button class="sq-btn" type="button" data-size="1" aria-label="Bigger"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg></button><button class="sq-btn" type="button" data-size="0" aria-label="Reset size"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5"/></svg></button><span class="stepper__value">${s.text.size}px</span></div>`)
-        + sec("Type", `<div class="opts-grid opts-grid--wide">${TEXT_TYPES.map(([k, l]) => opt(`data-ttype="${k}"`, k === s.text.type, `<span class="copt__art">${textArt(k)}</span>`, l)).join("")}</div>`)
-        + sec("Content", (s.text.type !== "bottom" ? `<label class="mfield"><span class="mfield__label">Top text content</span><input class="input" id="t-top" maxlength="24" value="${esc(s.text.top)}"></label>` : "")
-          + (s.text.type !== "top" ? `<label class="mfield"><span class="mfield__label">Bottom text content</span><input class="input" id="t-bottom" maxlength="24" value="${esc(s.text.bottom)}"></label>` : ""))
-        + colourSection("text");
-    } else if (s.tab === "ring") {
-      html = sec("Type", `<div class="opts-grid opts-grid--wide">${RINGS.map((r) => opt(`data-ring="${r}"`, r === s.ring.type, `<span class="copt__art">${ringArt(r)}</span>`, r)).join("")}</div>`)
-        + (s.ring.type === "None" ? "" : colourSection("ring"));
-    } else if (s.tab === "accents") {
-      html = sec("Type", `<div class="opts-grid opts-grid--wide">${ACCENTS.map((a) => opt(`data-accent="${a}"`, a === s.accents.type, `<span class="copt__art">${accentArt(a)}</span>`, a)).join("")}</div>`)
-        + (s.accents.type === "None" ? "" : colourSection("accents"));
-    }
+    if (s.tab === "color") html = colorPanel();
+    else if (s.tab === "ring") html = sec("Type", `<div class="ogrid ogrid--3">${RINGS.map((r) => bigOpt(`data-ring="${r}"`, r === s.ring.type, ringArt(r), r)).join("")}</div>`);
+    else if (s.tab === "text") html = textPanel();
+    else if (s.tab === "icon") html = iconPanel();
+    else if (s.tab === "accents") html = sec("Type", `<div class="ogrid ogrid--3">${ACCENTS.map((a) => bigOpt(`data-accent="${a}"`, a === s.accents.type, accentArt(a), a)).join("")}</div>`);
     const top = panel.scrollTop;
     panel.innerHTML = html;
     panel.scrollTop = top;
-  }
-
-  function renderTabs() {
-    for (const b of document.querySelectorAll("[data-tab]")) {
-      const on = b.dataset.tab === state.tab;
-      b.setAttribute("aria-pressed", on);
-      b.setAttribute("aria-selected", on);
-      const svg = b.querySelector("svg");
-      if (on && !svg) b.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M16.3 4.8a.9.9 0 0 1 0 1.3l-8 8a.9.9 0 0 1-1.3 0l-3.3-3.3a.9.9 0 1 1 1.3-1.3l2.6 2.7 7.4-7.4a.9.9 0 0 1 1.3 0Z"/></svg>`);
-      if (!on && svg) svg.remove();
-    }
   }
 
   function render() { renderTabs(); renderPanel(); renderCap(); }
@@ -279,37 +293,44 @@
   // A new cap colour can leave detail colours too close to it: move each to the nearest allowed shade.
   function setCap(c) {
     state.cap = c;
-    state.adjusted = [];
-    const names = { icon: "Icon", text: "Text", ring: "Inner ring", accents: "Accents" };
-    for (const layer of ["icon", "text", "ring", "accents"]) {
-      const was = state[layer].color;
-      const now = nearestAllowed(was);
-      if (now !== was) {
-        state[layer].color = now;
-        state.adjusted.push(`${names[layer]} → ${colourName(now)}`);
-      }
-    }
+    state.sharedColor = nearestAllowed(state.sharedColor);
+    for (const [layer] of LAYERS) state[layer].color = nearestAllowed(state[layer].color);
   }
 
   // ------------------------------------------------------------------
   // Events
   // ------------------------------------------------------------------
-  document.querySelector(".drawer__head").addEventListener("click", (e) => {
+  tabsEl.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");
-    if (!b) return;
+    if (!b || b.dataset.tab === state.tab) return;
     state.tab = b.dataset.tab;
-    state.adjusted = [];
     panel.scrollTop = 0;
-    render();
+    renderTabs();
+    renderPanel();
   });
 
   panel.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if (d.colour) {
-      if (d.layer === "cap") setCap(d.colour);
-      else state[d.layer].color = d.colour;
+    if (b.id === "share") {
+      state.shared = !state.shared;
+      // Turning sharing off starts every part from the shared colour
+      if (!state.shared) for (const [layer] of LAYERS) state[layer].color = state.sharedColor;
+    } else if (b.id === "icons-more") {
+      state.iconsOpen = !state.iconsOpen;
+      renderPanel();
+      return;
+    } else if (d.clear) {
+      state.text[d.clear === "t-top" ? "top" : "bottom"] = "";
+      renderPanel();
+      renderCap();
+      $("#" + d.clear).focus();
+      return;
+    } else if (d.colour) {
+      if (d.target === "cap") setCap(d.colour);
+      else if (d.target === "shared") state.sharedColor = d.colour;
+      else state[d.target].color = d.colour;
     } else if (d.icon) state.icon.name = d.icon;
     else if (d.style) state.icon.style = d.style;
     else if (d.ttype) state.text.type = d.ttype;
@@ -319,27 +340,117 @@
       const n = +d.size;
       state.text.size = n === 0 ? FONT_SIZE.base : Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, state.text.size + n));
     } else return;
-    render();
+    renderPanel();
+    renderCap();
   });
 
   panel.addEventListener("input", (e) => {
     const t = e.target;
-    if (t.id === "t-top") state.text.top = t.value;
-    else if (t.id === "t-bottom") state.text.bottom = t.value;
-    else if (t.id === "icon-search") {
+    if (t.id === "t-top" || t.id === "t-bottom") {
+      state.text[t.id === "t-top" ? "top" : "bottom"] = t.value;
+      const clear = panel.querySelector(`[data-clear="${t.id}"]`);
+      if (clear) clear.hidden = !t.value;
+      renderCap();
+    } else if (t.id === "icon-search") {
       state.iconQuery = t.value;
       renderPanel();
       const s = $("#icon-search");
       s.focus();
       s.setSelectionRange(s.value.length, s.value.length);
-      return;
-    } else return;
-    renderCap();
+    }
   });
   panel.addEventListener("change", (e) => {
     if (e.target.id === "font") {
       state.text.font = e.target.value;
-      document.fonts.load(`${FONTS[state.text.font].weight} 12px ${FONTS[state.text.font].family}`).finally(renderCap);
+      const f = FONTS[state.text.font];
+      document.fonts.load(`${f.weight} 12px ${f.family}`).finally(renderCap);
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // Crafting board grid: 25.64px cells, a heavier line every 4 cells, a frame around it.
+  // The grid is snapped to whole cells and centred, with at least one cell of margin.
+  // ------------------------------------------------------------------
+  const CELL = 25.643, MAJOR = CELL * 4, LINE = "#e2e2e1";
+  const board = $("#board"), grid = $("#board-grid");
+  const cells = [];
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) cells.push(`<rect x="${(x * CELL + 0.32).toFixed(3)}" y="${(y * CELL + 0.32).toFixed(3)}" width="${(CELL - 0.641).toFixed(3)}" height="${(CELL - 0.641).toFixed(3)}"/>`);
+  function drawGrid() {
+    const w = board.clientWidth, h = board.clientHeight;
+    const cols = Math.max(1, Math.floor((w - 2 * CELL) / CELL)), rows = Math.max(1, Math.floor((h - 2 * CELL) / CELL));
+    const gw = cols * CELL, gh = rows * CELL;
+    grid.setAttribute("width", gw);
+    grid.setAttribute("height", gh);
+    grid.setAttribute("viewBox", `0 0 ${gw} ${gh}`);
+    grid.style.left = `${(w - gw) / 2}px`;
+    grid.style.top = `${(h - gh) / 2}px`;
+    grid.innerHTML = `<defs><pattern id="grid-tile" patternUnits="userSpaceOnUse" width="${MAJOR}" height="${MAJOR}"><g fill="none" stroke="${LINE}"><g stroke-width="0.641">${cells.join("")}</g><rect x="0.641" y="0.641" width="${MAJOR - 1.282}" height="${MAJOR - 1.282}" stroke-width="1.282"/></g></pattern></defs>
+<rect width="${gw}" height="${gh}" fill="url(#grid-tile)"/><rect x="1.282" y="1.282" width="${gw - 2.564}" height="${gh - 2.564}" fill="none" stroke="${LINE}" stroke-width="2.564"/>`;
+  }
+  new ResizeObserver(drawGrid).observe(board);
+
+  // ------------------------------------------------------------------
+  // Save as PNG: the cap SVG with its web font and noise image inlined, drawn on a 1024px canvas
+  // ------------------------------------------------------------------
+  const toDataURL = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+  async function fontFaceCSS() {
+    const f = FONTS[state.text.font];
+    const chars = new Set([...(state.text.top + state.text.bottom)]);
+    if (!chars.size) return "";
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${f.css}&text=${encodeURIComponent([...chars].join(""))}`)).text();
+    let out = "";
+    for (const block of css.match(/@font-face\s*{[^}]*}/g) || []) {
+      const url = (block.match(/url\(([^)]+)\)/) || [])[1];
+      if (!url) continue;
+      const data = await toDataURL(await (await fetch(url)).blob());
+      out += block.replace(url, data);
+    }
+    return out;
+  }
+  async function accentFontCSS() {
+    if (state.accents.type !== "Year") return "";
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Inter:wght@700&text=0123456789`)).text();
+    let out = "";
+    for (const block of css.match(/@font-face\s*{[^}]*}/g) || []) {
+      const url = (block.match(/url\(([^)]+)\)/) || [])[1];
+      if (url) out += block.replace(url, await toDataURL(await (await fetch(url)).blob()));
+    }
+    return out;
+  }
+  const saveBtn = $("#save");
+  saveBtn.addEventListener("click", async () => {
+    saveBtn.disabled = true;
+    try {
+      const svg = capEl.firstElementChild.cloneNode(true);
+      svg.setAttribute("width", "1024");
+      svg.setAttribute("height", "1024");
+      const noise = await toDataURL(await (await fetch("assets/cap-noise.png")).blob());
+      svg.querySelector("#p-noise image").setAttribute("href", noise);
+      let css = "";
+      try { css = (await fontFaceCSS()) + (await accentFontCSS()); } catch (_) { /* offline: the browser's fallback font */ }
+      if (css) {
+        const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = css;
+        svg.querySelector("defs").prepend(style);
+      }
+      const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = src; });
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1024;
+      canvas.getContext("2d").drawImage(img, 0, 0, 1024, 1024);
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "my-crown-cap.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      saveBtn.disabled = false;
     }
   });
 
@@ -364,7 +475,6 @@
   }
 
   setCap(state.cap);
-  state.adjusted = [];
   render();
   // Re-fit the curved text once the web fonts arrive (widths change).
   if (document.fonts) document.fonts.ready.then(renderCap);
