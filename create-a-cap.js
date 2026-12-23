@@ -112,6 +112,18 @@
     const offTop = (Math.PI * rTop / 2 + ls / 2).toFixed(2), offBot = (ARC / 2 + ls / 2).toFixed(2);
     let s = `<path id="${ids}-top" d="${arc(rTop, 1)}" fill="none"/><path id="${ids}-bot" d="${arc(R_TEXT, 0)}" fill="none"/>`;
     if (t.type === "none") return "";
+    // A single line runs round the whole circle, centred at the top (top text) or the bottom
+    // (bottom text); its two ends meet on the opposite side. Shrinks to fit 94% of the circle.
+    if (t.type === "top" || t.type === "bottom") {
+      const top = t.type === "top";
+      const r = top ? rTop : R_TEXT;
+      const d = top
+        ? `M80 ${80 + r} A${r} ${r} 0 0 1 80 ${80 - r} A${r} ${r} 0 0 1 80 ${80 + r}`
+        : `M80 ${80 - r} A${r} ${r} 0 0 0 80 ${80 + r} A${r} ${r} 0 0 0 80 ${80 - r}`;
+      const txt = top ? t.top : t.bottom;
+      if (!txt) return "";
+      return `<path id="${ids}-ring" d="${d}" fill="none"/><text class="cap-text" data-max="${(2 * Math.PI * r * 0.94).toFixed(2)}" ${attrs}><textPath href="#${ids}-ring" startOffset="${(Math.PI * r + ls / 2).toFixed(2)}" text-anchor="middle">${esc(txt)}</textPath></text>`;
+    }
     if (t.type !== "bottom" && t.top) s += `<text class="cap-text" data-r="${rTop.toFixed(2)}" ${attrs}><textPath href="#${ids}-top" startOffset="${offTop}" text-anchor="middle">${esc(t.top)}</textPath></text>`;
     if (t.type !== "top" && t.bottom) s += `<text class="cap-text" ${attrs}><textPath href="#${ids}-bot" startOffset="${offBot}" text-anchor="middle">${esc(t.bottom)}</textPath></text>`;
     return s;
@@ -198,7 +210,7 @@
   // Long text: shrink it until it fits on its arc (about 125° of the circle), clear of the side accents.
   function fitText(svg) {
     for (const t of svg.querySelectorAll(".cap-text")) {
-      const max = Math.PI * (+t.dataset.r || R_TEXT) * 0.7;
+      const max = +t.dataset.max || Math.PI * (+t.dataset.r || R_TEXT) * 0.7;
       let size = textSize();
       for (let i = 0; i < 40 && t.getComputedTextLength() > max && size > 5; i++) {
         size -= 0.5;
