@@ -3,8 +3,10 @@
 
 .maker {
   display: flex;
-  height: calc(100vh - 80px - 88px);  /* full screen minus the header (80) and footer (88) */
-  height: calc(100dvh - 80px - 88px);
+  /* Full screen minus the header and footer. JS measures both into --chrome (the footer is
+     taller on tablet); 168px = 80 + 88 is the desktop value it starts from. */
+  height: calc(100vh - var(--chrome, 168px));
+  height: calc(100dvh - var(--chrome, 168px));
   min-height: 560px;
 }
 
@@ -275,11 +277,40 @@
 .more-btn svg { width: 20px; height: 20px; transition: transform 0.2s; }
 .more-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-/* Narrow screens: board above the drawer until the tablet and mobile designs land */
-@media (max-width: 1023px) {
-  .maker { flex-direction: column; height: auto; min-height: 0; }
-  .maker__stage { padding: 16px; }
-  .board { height: 520px; }
-  .drawer { width: 100%; box-shadow: none; border-top: 1px solid var(--outline-variant); }
-  .drawer__body { overflow: visible; }
+/* Drag handle: only shown on mobile, where the drawer is a bottom sheet */
+.sheet-grab { display: none; }
+
+/* Tablet keeps the desktop layout. Mobile (Figma: like the filter sheet): the board fills the
+   screen under the header, and the drawer becomes a bottom sheet over it, 50% tall by default,
+   resized by dragging its head. No overlay, so a soft shadow lifts it off the board. */
+@media (max-width: 767px) {
+  .maker {
+    position: relative;
+    display: block;
+    height: calc(100vh - var(--head, 80px));  /* only the header: the footer sits below, one scroll away */
+    height: calc(100dvh - var(--head, 80px));
+    min-height: 480px;
+  }
+  .maker__stage { position: absolute; inset: 0; padding: 16px; }
+  .board { height: 100%; }
+  /* The cap and the save button sit in the part of the board above the sheet; JS sizes them. */
+  .board__cap { top: var(--cap-top, 40px); width: var(--cap-size, 320px); height: var(--cap-size, 320px); margin: 0 0 0 calc(var(--cap-size, 320px) / -2); }
+  .save-btn { top: var(--save-top, 376px); }
+
+  .drawer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: auto;
+    height: 50%;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -2px 6px rgba(27, 27, 27, 0.06), 0 -8px 24px rgba(27, 27, 27, 0.1);
+  }
+  .drawer__head { padding-top: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .drawer.is-dragging, .drawer.is-dragging .drawer__head { cursor: grabbing; }
+  .sheet-grab { display: flex; justify-content: center; align-items: center; height: 20px; margin: 0 -24px -4px; }
+  .sheet-grab::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--outline); }
+  .drawer__body { overscroll-behavior: contain; }
 }

@@ -446,6 +446,70 @@
   new ResizeObserver(drawGrid).observe(board);
 
   // ------------------------------------------------------------------
+  // Page height and the mobile bottom sheet
+  const maker = $(".maker"), drawer = $(".drawer"), head = $(".drawer__head");
+  const header = document.querySelector("header"), footer = document.querySelector("footer");
+  const mobile = window.matchMedia("(max-width: 767px)");
+  function measureChrome() {
+    const root = document.documentElement.style;
+    root.setProperty("--head", `${header.offsetHeight}px`);
+    root.setProperty("--chrome", `${header.offsetHeight + footer.offsetHeight}px`);
+  }
+  // Mobile: fit the cap and the save button into the board above the sheet.
+  const LOGO_SPACE = 28, GAP = 16, SAVE_H = 52;
+  function layoutStage() {
+    if (!mobile.matches) { board.style.removeProperty("--cap-size"); return; }
+    const b = board.getBoundingClientRect(), d = drawer.getBoundingClientRect();
+    const room = Math.min(b.bottom, d.top) - b.top - LOGO_SPACE - GAP; // visible board height for the cap + button
+    const size = Math.round(Math.max(96, Math.min(320, b.width - 32, room - GAP - SAVE_H)));
+    const top = LOGO_SPACE + Math.max(0, (room - size - GAP - SAVE_H) / 2);
+    board.style.setProperty("--cap-size", `${size}px`);
+    board.style.setProperty("--cap-top", `${top}px`);
+    board.style.setProperty("--save-top", `${top + size + GAP}px`);
+  }
+  // Drag the sheet's head to resize it. The height is kept as a share of the page, so it
+  // follows rotation and the browser bar; a drag that moved swallows the click it ends with.
+  let share = 0.5;
+  const sheetLimits = () => ({ min: head.offsetHeight, max: maker.clientHeight - 24 });
+  function applySheet() {
+    if (!mobile.matches) { drawer.style.height = ""; return; }
+    const { min, max } = sheetLimits();
+    drawer.style.height = `${Math.round(Math.min(max, Math.max(min, share * maker.clientHeight)))}px`;
+  }
+  let drag = null;
+  head.addEventListener("pointerdown", (e) => {
+    if (!mobile.matches || e.button > 0) return;
+    drag = { id: e.pointerId, y: e.clientY, h: drawer.offsetHeight, moved: false };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dy) < 6) return;
+    if (!drag.moved) { drag.moved = true; head.setPointerCapture(e.pointerId); drawer.classList.add("is-dragging"); }
+    const { min, max } = sheetLimits();
+    const h = Math.min(max, Math.max(min, drag.h - dy));
+    share = h / maker.clientHeight;
+    drawer.style.height = `${h}px`;
+    layoutStage();
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.moved) dragEnded = Date.now();
+    drawer.classList.remove("is-dragging");
+    drag = null;
+  };
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+  let dragEnded = 0;
+  head.addEventListener("click", (c) => { if (Date.now() - dragEnded < 350) { c.stopPropagation(); c.preventDefault(); } }, true);
+
+  const relayout = () => { measureChrome(); applySheet(); layoutStage(); };
+  new ResizeObserver(relayout).observe(document.body);
+  new ResizeObserver(layoutStage).observe(drawer);
+  mobile.addEventListener("change", relayout);
+  relayout();
+
+  // ------------------------------------------------------------------
   // Save as PNG: the cap SVG with its web font and noise image inlined, drawn on a 1024px canvas
   // ------------------------------------------------------------------
   const toDataURL = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
