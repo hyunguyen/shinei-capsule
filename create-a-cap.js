@@ -181,7 +181,7 @@
   <radialGradient id="g-top-dark2" gradientUnits="userSpaceOnUse" cx="80" cy="67" r="85"><stop offset="0.8412" stop-opacity="0"/><stop offset="1" stop-opacity="0.7"/></radialGradient>
   <radialGradient id="g-top-light1" gradientUnits="userSpaceOnUse" cx="80" cy="86.5" r="78.5"><stop offset="0.8412" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.7"/></radialGradient>
   <radialGradient id="g-top-light2" gradientUnits="userSpaceOnUse" cx="80" cy="86.5" r="78.5"><stop offset="0.9299" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></radialGradient>
-  <pattern id="p-noise" patternUnits="userSpaceOnUse" width="44" height="44"><image href="assets/cap-noise.png" width="44" height="44"/></pattern>
+  <pattern id="p-noise" patternUnits="userSpaceOnUse" width="44" height="44"><image href="assets/cap-noise.png?v=2" width="44" height="44"/></pattern>
 </defs>
 <g clip-path="url(#clip-crown)">
   <rect width="160" height="160" fill="${cap}"/>
@@ -470,7 +470,7 @@
       const svg = capEl.firstElementChild.cloneNode(true);
       svg.setAttribute("width", "1024");
       svg.setAttribute("height", "1024");
-      const noise = await toDataURL(await (await fetch("assets/cap-noise.png")).blob());
+      const noise = await toDataURL(await (await fetch("assets/cap-noise.png?v=2")).blob());
       svg.querySelector("#p-noise image").setAttribute("href", noise);
       let css = "";
       try { css = (await fontFaceCSS()) + (await accentFontCSS()); } catch (_) { /* offline: the browser's fallback font */ }

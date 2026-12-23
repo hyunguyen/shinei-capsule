@@ -32,7 +32,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url("assets/cap-noise.png") 0 0 / 88px 88px;
+  background: url("assets/cap-noise.png?v=2") 0 0 / 88px 88px;
   mix-blend-mode: overlay;
   pointer-events: none;
 }
