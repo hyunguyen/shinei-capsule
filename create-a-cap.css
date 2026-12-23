@@ -164,7 +164,7 @@
   font: 400 16px/24px var(--font-body);
   color: var(--on-surface);
 }
-.input--sm { height: 36px; padding: 7px 10px; border-radius: 8px; font-size: 14px; line-height: 20px; }
+.input--sm { height: 36px; padding: 7px 10px; border-radius: 12px; font-size: 14px; line-height: 20px; }
 .input:focus, .select:focus { outline: 2px solid var(--on-surface); outline-offset: -1px; }
 .stepper { display: flex; gap: 8px; align-items: center; }
 .sq-btn {

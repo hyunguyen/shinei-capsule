@@ -536,7 +536,7 @@
   .pop-start__inner { padding: 24px 24px 80px; }
   .tarot-intro { gap: 24px; }
   .tarot-logo img { width: 255px; height: 100px; }
-  .pop-tab { padding: 7px; border-radius: 8px; font-size: 14px; line-height: 20px; }
+  .pop-tab { padding: 7px; border-radius: 12px; font-size: 14px; line-height: 20px; }
   .pop-tab svg { width: 20px; height: 20px; }
   .tarot-copy__title { font-size: 20px; line-height: 24px; }
   .tarot-copy__text { font-size: 16px; line-height: 24px; }
