@@ -3,9 +3,8 @@
 
 .maker {
   display: flex;
-  height: calc(100vh - 80px - 88px);
-  height: calc(100dvh - 80px - 88px);
-  min-height: 732px;
+  height: 100vh;
+  height: 100dvh;
 }
 
 /* ---------- Preview ---------- */
