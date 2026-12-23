@@ -101,32 +101,30 @@
   // Curved text sits inside the r = 50 circle, as in Figma: the top line hangs from it
   // (cap height inward), the bottom line stands on it. Both are centred on their arc.
   const R_TEXT = 50;
-  const ARC = Math.PI * R_TEXT;
   const arc = (r, sweep) => `M${80 - r} 80 A${r} ${r} 0 0 ${sweep} ${80 + r} 80`;
+  // Each line runs on a whole circle, centred at the top (top line) or the bottom (bottom line).
+  // With both lines, each one only shows on its half of the cap: the rest is clipped away like
+  // overflow: hidden. A single line shows round the whole circle, its ends meeting opposite.
+  const ringPath = (top, r) => top
+    ? `M80 ${80 + r} A${r} ${r} 0 0 1 80 ${80 - r} A${r} ${r} 0 0 1 80 ${80 + r}`
+    : `M80 ${80 - r} A${r} ${r} 0 0 0 80 ${80 + r} A${r} ${r} 0 0 0 80 ${80 - r}`;
   function textShapes(t, fill, ids = "tp") {
+    if (t.type === "none") return "";
     const f = FONTS[t.font];
     const ls = t.size * 0.41;
-    const rTop = R_TEXT - t.size * 0.73;
     const attrs = `font-family="${f.family}" font-weight="${f.weight}" font-size="${t.size}" letter-spacing="${ls.toFixed(2)}" fill="${fill}"`;
-    // letter-spacing adds space after the last glyph, so shift by half of it to stay centred
-    const offTop = (Math.PI * rTop / 2 + ls / 2).toFixed(2), offBot = (ARC / 2 + ls / 2).toFixed(2);
-    let s = `<path id="${ids}-top" d="${arc(rTop, 1)}" fill="none"/><path id="${ids}-bot" d="${arc(R_TEXT, 0)}" fill="none"/>`;
-    if (t.type === "none") return "";
-    // A single line runs round the whole circle, centred at the top (top text) or the bottom
-    // (bottom text); its two ends meet on the opposite side. Text that does not fit is hidden.
-    if (t.type === "top" || t.type === "bottom") {
-      const top = t.type === "top";
-      const r = top ? rTop : R_TEXT;
-      const d = top
-        ? `M80 ${80 + r} A${r} ${r} 0 0 1 80 ${80 - r} A${r} ${r} 0 0 1 80 ${80 + r}`
-        : `M80 ${80 - r} A${r} ${r} 0 0 0 80 ${80 + r} A${r} ${r} 0 0 0 80 ${80 - r}`;
-      const txt = top ? t.top : t.bottom;
+    const line = (top, txt, half) => {
       if (!txt) return "";
-      return `<path id="${ids}-ring" d="${d}" fill="none"/><text class="cap-text" data-max="${(2 * Math.PI * r * 0.97).toFixed(2)}" ${attrs}><textPath href="#${ids}-ring" startOffset="${(Math.PI * r + ls / 2).toFixed(2)}" text-anchor="middle">${esc(txt)}</textPath></text>`;
-    }
-    if (t.type !== "bottom" && t.top) s += `<text class="cap-text" data-max="${(Math.PI * rTop).toFixed(2)}" ${attrs}><textPath href="#${ids}-top" startOffset="${offTop}" text-anchor="middle">${esc(t.top)}</textPath></text>`;
-    if (t.type !== "top" && t.bottom) s += `<text class="cap-text" data-max="${ARC.toFixed(2)}" ${attrs}><textPath href="#${ids}-bot" startOffset="${offBot}" text-anchor="middle">${esc(t.bottom)}</textPath></text>`;
-    return s;
+      const r = top ? R_TEXT - t.size * 0.73 : R_TEXT; // the top line hangs from the circle, the bottom one stands on it
+      const id = `${ids}-${top ? "top" : "bot"}`;
+      // letter-spacing adds space after the last glyph, so shift by half of it to stay centred
+      const text = `<text class="cap-text" data-max="${(2 * Math.PI * r * 0.97).toFixed(2)}" ${attrs}><textPath href="#${id}" startOffset="${(Math.PI * r + ls / 2).toFixed(2)}" text-anchor="middle">${esc(txt)}</textPath></text>`;
+      const clip = half ? `<clipPath id="${id}-half"><rect x="0" y="${top ? 0 : 80}" width="160" height="80"/></clipPath>` : "";
+      return `<path id="${id}" d="${ringPath(top, r)}" fill="none"/>${clip}${half ? `<g clip-path="url(#${id}-half)">${text}</g>` : text}`;
+    };
+    if (t.type === "top") return line(true, t.top, false);
+    if (t.type === "bottom") return line(false, t.bottom, false);
+    return line(true, t.top, true) + line(false, t.bottom, true);
   }
 
   // "Metal shading": Figma's angular gradient, drawn as thin wedges. It starts at the bottom
@@ -207,8 +205,8 @@
 </svg>`;
   }
 
-  // Text keeps its size. What does not fit on its path (the half circle for two lines, the whole
-  // circle for one) is hidden: the line is centred, so letters are dropped from both ends.
+  // Text keeps its size. A line longer than its whole circle loses letters at both ends (it is
+  // centred), so it never wraps onto itself; with two lines the half-cap clip hides the rest.
   function clipText(svg) {
     for (const t of svg.querySelectorAll(".cap-text")) {
       const max = +t.dataset.max;
