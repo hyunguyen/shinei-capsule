@@ -50,6 +50,10 @@
   const ACCENTS = ["None", "Side stars", "Side dots", "Year"];
   const TEXT_TYPES = [["none", "None"], ["both", "Top & Bottom"], ["top", "Top"], ["bottom", "Bottom"]];
   const FONT_SIZE = { min: 9, max: 15, base: 12 };
+  // Icon size, in % of the default 50-unit icon. With text or side accents around it the icon
+  // stops at 120% (clear of both); with neither it can grow to 160%, just inside the inner ring.
+  const ICON_SIZE = { min: 70, base: 100, step: 10, max: 120, maxFree: 160 };
+  const iconMax = () => (state.text.type === "none" && state.accents.type === "None" ? ICON_SIZE.maxFree : ICON_SIZE.max);
   const LAYERS = [["ring", "Inner ring color"], ["icon", "Icon color"], ["text", "Text color"], ["accents", "Accents color"]];
 
   const state = {
@@ -57,7 +61,7 @@
     cap: "gray/10",
     shared: true,
     sharedColor: "gray/60",
-    icon: { name: "face-kiss", style: "Fill", color: "gray/90" },
+    icon: { name: "face-kiss", style: "Fill", color: "gray/90", size: ICON_SIZE.base },
     text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "gray/60" },
     ring: { type: "Double", color: "gray/60" },
     accents: { type: "Side stars", color: "gray/60" },
@@ -195,7 +199,7 @@
   <g${s.ring.type === "None" ? ` transform="translate(80 80) scale(${NO_RING.scale}) translate(-80 -80)"` : ""}>
   ${accentShapes(s.accents.type, hex(colourOf("accents")))}
   ${textShapes(s.ring.type === "None" ? { ...s.text, size: textSize() } : s.text, hex(colourOf("text")))}
-  ${iconShapes(s.icon.name, s.icon.style, hex(colourOf("icon")))}
+  ${(() => { const w = 50 * s.icon.size / 100; return iconShapes(s.icon.name, s.icon.style, hex(colourOf("icon")), { x: 80 - w / 2, y: 80 - w / 2, size: w }); })()}
   </g>
   <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-dark2)"/></g>
   <g style="mix-blend-mode:overlay"><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light1)"/><rect x="8" y="8" width="144" height="144" fill="url(#g-top-light2)"/></g>
@@ -286,6 +290,7 @@
     return html;
   }
 
+  const isizeBtn = (n, d, label, dis) => `<button class="sq-btn" type="button" data-isize="${n}" aria-label="${label}"${dis ? " disabled" : ""}>${svg24(d)}</button>`;
   function iconPanel() {
     const s = state;
     const q = s.iconQuery.trim().toLowerCase();
@@ -299,7 +304,8 @@
     const more = !q && matches.length > ICONS_SHOWN
       ? `<button class="more-btn" type="button" id="icons-more" aria-expanded="${s.iconsOpen}">${s.iconsOpen ? "View less" : "View more"}${svg20(ICON.chevron20)}</button>` : "";
     return sec("Type", search + grid + more)
-      + sec("Style", `<div class="ogrid ogrid--5">${["Fill", "Outline"].map((st) => opt(`data-style="${st}" title="${st}" aria-label="${st}"`, st === s.icon.style, `<span class="copt__icon">${iconArt(s.icon.name, st)}</span>`)).join("")}</div>`);
+      + sec("Style", `<div class="ogrid ogrid--5">${["Fill", "Outline"].map((st) => opt(`data-style="${st}" title="${st}" aria-label="${st}"`, st === s.icon.style, `<span class="copt__icon">${iconArt(s.icon.name, st)}</span>`)).join("")}</div>`)
+      + sec("Icon size", `<div class="stepper">${isizeBtn(-1, ICON.minus, "Smaller icon", s.icon.size <= ICON_SIZE.min)}<span class="stepper__value stepper__value--pct" aria-live="polite">${s.icon.size}%</span>${isizeBtn(1, ICON.plus, "Bigger icon", s.icon.size >= iconMax())}${isizeBtn(0, ICON.reset, "Reset icon size", false)}</div>`);
   }
 
   const field = (id, label, value) =>
@@ -385,7 +391,11 @@
     else if (d.size !== undefined) {
       const n = +d.size;
       state.text.size = n === 0 ? FONT_SIZE.base : Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, state.text.size + n));
+    } else if (d.isize !== undefined) {
+      const n = +d.isize;
+      state.icon.size = n === 0 ? ICON_SIZE.base : Math.max(ICON_SIZE.min, state.icon.size + n * ICON_SIZE.step);
     } else return;
+    state.icon.size = Math.min(state.icon.size, iconMax()); // adding text or accents shrinks a big icon back
     renderPanel();
     renderCap();
   });
