@@ -227,6 +227,7 @@
   function renderCap() {
     capEl.innerHTML = capSVG();
     clipText(capEl.firstElementChild);
+    document.dispatchEvent(new Event("cap-change"));
   }
 
   // ------------------------------------------------------------------
@@ -566,36 +567,71 @@
     }
     return out;
   }
+  async function makePNG() {
+    const svg = capEl.firstElementChild.cloneNode(true);
+    svg.setAttribute("width", "1024");
+    svg.setAttribute("height", "1024");
+    const noise = await toDataURL(await (await fetch("assets/cap-noise.png?v=2")).blob());
+    svg.querySelector("#p-noise image").setAttribute("href", noise);
+    let css = "";
+    try { css = (await fontFaceCSS()) + (await accentFontCSS()); } catch (_) { /* offline: the browser's fallback font */ }
+    if (css) {
+      const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+      style.textContent = css;
+      svg.querySelector("defs").prepend(style);
+    }
+    const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = src; });
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1024;
+    canvas.getContext("2d").drawImage(img, 0, 0, 1024, 1024);
+    return new Promise((res) => canvas.toBlob(res, "image/png"));
+  }
+  function download(blob) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = FILE_NAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // Phones: open the share sheet instead (Save Image / Save to Photos are one tap there).
+  // The share has to start right after the tap, so the PNG is made ahead, a moment after
+  // each change, and the tap only hands it over.
+  const FILE_NAME = "my-crown-cap.png";
+  const phone = window.matchMedia("(max-width: 767px)");
+  const canShareFiles = () => {
+    try { return !!navigator.canShare && navigator.canShare({ files: [new File([""], FILE_NAME, { type: "image/png" })] }); } catch (_) { return false; }
+  };
+  const ready = { key: "", blob: null };
+  let prepTimer = 0;
+  function prepare() {
+    clearTimeout(prepTimer);
+    if (!phone.matches || !canShareFiles()) return;
+    prepTimer = setTimeout(async () => {
+      const key = capEl.innerHTML;
+      try { const blob = await makePNG(); if (capEl.innerHTML === key) Object.assign(ready, { key, blob }); } catch (_) { /* made on tap instead */ }
+    }, 600);
+  }
+  document.addEventListener("cap-change", prepare);
+  phone.addEventListener("change", prepare);
+  prepare();
+
   const saveBtn = $("#save");
   saveBtn.addEventListener("click", async () => {
     saveBtn.disabled = true;
     try {
-      const svg = capEl.firstElementChild.cloneNode(true);
-      svg.setAttribute("width", "1024");
-      svg.setAttribute("height", "1024");
-      const noise = await toDataURL(await (await fetch("assets/cap-noise.png?v=2")).blob());
-      svg.querySelector("#p-noise image").setAttribute("href", noise);
-      let css = "";
-      try { css = (await fontFaceCSS()) + (await accentFontCSS()); } catch (_) { /* offline: the browser's fallback font */ }
-      if (css) {
-        const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
-        style.textContent = css;
-        svg.querySelector("defs").prepend(style);
+      const share = phone.matches && canShareFiles();
+      const blob = share && ready.key === capEl.innerHTML ? ready.blob : await makePNG();
+      if (!share) return download(blob);
+      try {
+        await navigator.share({ files: [new File([blob], FILE_NAME, { type: "image/png" })], title: "My crown cap" });
+      } catch (err) {
+        if (err.name !== "AbortError") download(blob); // closed by the user: nothing to do; refused: download instead
       }
-      const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = src; });
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 1024;
-      canvas.getContext("2d").drawImage(img, 0, 0, 1024, 1024);
-      const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "my-crown-cap.png";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (err) {
       console.error(err);
     } finally {
