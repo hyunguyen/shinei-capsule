@@ -55,7 +55,7 @@
   const state = {
     tab: "color",
     cap: "gray/10",
-    shared: false,
+    shared: true,
     sharedColor: "gray/60",
     icon: { name: "face-kiss", style: "Fill", color: "gray/90" },
     text: { font: "Inter", size: FONT_SIZE.base, type: "both", top: "SHINEI", bottom: "CAPSULE", color: "gray/60" },
