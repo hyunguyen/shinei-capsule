@@ -296,9 +296,9 @@
   .board { height: 100%; }
   /* The cap and the save button sit in the part of the board above the sheet; JS sizes them. */
   .board__cap { top: var(--cap-top, 40px); width: var(--cap-size, 320px); height: var(--cap-size, 320px); margin: 0 0 0 calc(var(--cap-size, 320px) / -2); }
-  /* Save as PNG: an icon-only 44px button in the board's top-right corner, so the cap gets the room */
-  .save-btn { top: 8px; left: auto; right: 8px; transform: none; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
-  .save-btn svg { width: 24px; height: 24px; }
+  /* Save as PNG: Figma's large icon-only secondary button (52px, radius 16, 28px icon),
+     8px in from the board's top-right corner, so the cap gets the room */
+  .save-btn { top: 8px; left: auto; right: 8px; transform: none; width: 52px; height: 52px; padding: 0; justify-content: center; }
   .save-btn span { display: none; }
 
   .drawer {
