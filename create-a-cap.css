@@ -105,7 +105,18 @@
   padding: 20px 24px;
   background: linear-gradient(var(--outline-variant), var(--outline-variant)) center bottom / calc(100% - 48px) 1px no-repeat;
 }
-.msec__title { margin: 0; font: 700 18px/28px var(--font-display); }
+/* Section titles stick to the top of the scrolling drawer body, so it stays clear which part
+   is being edited. The white box reaches 20px above and 12px below the title (the negative
+   margins keep it in place); stuck, it sits 8px up, leaving 12px above the title. */
+.msec__title {
+  position: sticky;
+  top: -8px;
+  z-index: 3;
+  margin: -20px -24px -12px;
+  padding: 20px 24px 12px;
+  background: var(--surface);
+  font: 700 18px/28px var(--font-display);
+}
 .msec__empty { margin: 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
 
 /* ---------- Custom cap option item ---------- */
