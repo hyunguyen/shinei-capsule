@@ -457,11 +457,12 @@
     root.setProperty("--chrome", `${header.offsetHeight + footer.offsetHeight}px`);
   }
   // Mobile: fit the cap and the save button into the board above the sheet.
-  const LOGO_SPACE = 28, GAP = 16; // the save button sits in the corner on mobile
+  // Figma: the cap sits 22px below the board's top and ~14px above the sheet (the save button is in the corner)
+  const LOGO_SPACE = 22, GAP = 12;
   function layoutStage() {
     if (!mobile.matches) { board.style.removeProperty("--cap-size"); return; }
     const b = board.getBoundingClientRect(), d = drawer.getBoundingClientRect();
-    const room = Math.min(b.bottom, d.top) - b.top - LOGO_SPACE - GAP; // visible board height for the cap + button
+    const room = Math.min(b.bottom, d.top) - b.top - LOGO_SPACE - GAP; // visible board height for the cap
     const size = Math.round(Math.max(96, Math.min(320, b.width - 32, room)));
     board.style.setProperty("--cap-size", `${size}px`);
     board.style.setProperty("--cap-top", `${LOGO_SPACE + Math.max(0, (room - size) / 2)}px`);
